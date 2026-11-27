@@ -5,6 +5,7 @@ import Services from '../components/Services.jsx';
 import RackConfigurator from '../components/RackConfigurator.jsx';
 import Process from '../components/Process.jsx';
 import ProjectsGallery from '../components/ProjectsGallery.jsx';
+import GallerySection from '../components/GallerySection.jsx';
 import QuoteForm from '../components/QuoteForm.jsx';
 import Footer from '../components/Footer.jsx';
 import WhatsAppButton from '../components/WhatsAppButton.jsx';
@@ -24,6 +25,7 @@ export default function Home() {
         <Hero />
         <Services />
         <ProjectsGallery />
+        <GallerySection />
         <Walkthrough />
         <RackConfigurator />
         <Process />

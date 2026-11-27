@@ -15,6 +15,31 @@ if (!jwtSecret || jwtSecret.length < 32) {
   if (!isTest) console.warn('[config] JWT_SECRET missing or short - using a temporary random secret (dev only).');
 }
 
+/**
+ * Cloudinary photo storage. All three values are needed; otherwise photos are stored on the local
+ * disk (fine for development, LOST on Render redeploys). Only problems are described, never values.
+ */
+export function cloudinaryConfig(e = env) {
+  const cloudName = (e.CLOUDINARY_CLOUD_NAME || '').trim();
+  const apiKey = (e.CLOUDINARY_API_KEY || '').trim();
+  const apiSecret = (e.CLOUDINARY_API_SECRET || '').trim();
+  let problem = '';
+  if (!cloudName && !apiKey && !apiSecret) problem = 'not configured';
+  else if (!cloudName) problem = 'CLOUDINARY_CLOUD_NAME is missing';
+  else if (!apiKey) problem = 'CLOUDINARY_API_KEY is missing';
+  else if (!apiSecret) problem = 'CLOUDINARY_API_SECRET is missing';
+  else if (!/^[a-z0-9_-]+$/i.test(cloudName)) problem = 'CLOUDINARY_CLOUD_NAME has invalid characters';
+  else if (!/^\d+$/.test(apiKey)) problem = 'CLOUDINARY_API_KEY should contain digits only';
+  else if (apiSecret === apiKey) problem = 'CLOUDINARY_API_SECRET is the same as CLOUDINARY_API_KEY (copy the API Secret, not the key)';
+  else if (apiSecret.length < 10 || /\s/.test(apiSecret)) problem = 'CLOUDINARY_API_SECRET looks invalid';
+  return { enabled: !problem, problem, cloudName, apiKey, apiSecret };
+}
+
+const clientOrigins = (env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
 function parseTrustProxy(v) {
   if (v === undefined || v === '') return 'loopback';
   if (v === 'true') return true;
@@ -32,10 +57,9 @@ export const config = {
   jwtExpiresIn: '8h',
   cookieName: 'zx_admin',
   cookieDomain: env.ADMIN_COOKIE_DOMAIN || undefined,
-  clientOrigins: (env.CLIENT_ORIGIN || 'http://localhost:5173')
-    .split(',')
-    .map((s) => s.trim().replace(/\/$/, ''))
-    .filter(Boolean),
+  clientOrigins,
+  /** Public website address for gallery sitemap / link previews. Default: first CLIENT_ORIGIN. */
+  siteUrl: (env.SITE_URL || clientOrigins[0] || '').trim().replace(/\/$/, ''),
   trustProxy: parseTrustProxy(env.TRUST_PROXY),
   serveClient: env.SERVE_CLIENT === '1' || env.SERVE_CLIENT === 'true',
   /** Lead notification e-mails. MAIL_TRANSPORT: resend | smtp | console | none */
@@ -51,6 +75,7 @@ export const config = {
     user: env.SMTP_USER || '',
     pass: env.SMTP_PASS || '',
   },
+  cloudinary: cloudinaryConfig(),
   /** Optional: admin created automatically on start when it does not exist yet. */
   admin: {
     email: (env.ADMIN_EMAIL || '').trim().toLowerCase(),

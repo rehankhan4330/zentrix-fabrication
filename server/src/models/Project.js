@@ -1,10 +1,16 @@
 import mongoose from 'mongoose';
 
-/** One photo of a project. Files live in UPLOAD_DIR: <id>.webp (max 2000 px) + <id>-thumb.webp (600 px wide). */
+/**
+ * One photo of a project: max 2000 px WebP + 600 px wide thumbnail. Stored on Cloudinary
+ * (https url + publicId zentrix/projects/<id>[-thumb]) or, without Cloudinary / older photos,
+ * on the local disk (/uploads/<id>.webp, no publicId).
+ */
 const imageSchema = new mongoose.Schema(
   {
     url: { type: String, required: true },
     thumbUrl: { type: String, default: '' },
+    publicId: { type: String },
+    thumbPublicId: { type: String },
     alt: { type: String, trim: true, maxlength: 150, default: '' },
     width: { type: Number },
     height: { type: Number },

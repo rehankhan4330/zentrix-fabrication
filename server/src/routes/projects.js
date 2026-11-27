@@ -5,23 +5,16 @@ import { Project, withImages, PLACEHOLDER_TITLE } from '../models/Project.js';
 import { validate } from '../middleware/validate.js';
 import { ah, HttpError } from '../middleware/errors.js';
 import { projectSchema, projectBulkSchema, uploadRemoveSchema } from '../validation.js';
-import { imageUpload, saveUpload, removeUpload, uploadExists } from '../services/images.js';
+import { AlbumItem } from '../models/Album.js';
+import { imageUpload, saveUpload, removeUpload, prepareStoredImages as prepareImages } from '../services/images.js';
+import { cloudinaryPublicId } from '../services/imageUrls.js';
 
 function checkId(id) {
   if (!mongoose.isValidObjectId(id)) throw new HttpError(400, 'Invalid id');
 }
 
-/** Every photo referenced by a project must be a file we stored (uploaded first via /api/admin/uploads). */
-async function checkImagesExist(images) {
-  for (const img of images) {
-    if (!(await uploadExists(img.url))) {
-      throw new HttpError(400, 'A photo was not found on the server. Please remove it and upload it again.', {
-        images: 'A photo is missing on the server',
-      });
-    }
-    if (img.thumbUrl && !(await uploadExists(img.thumbUrl))) img.thumbUrl = '';
-  }
-}
+/** Public shape of a photo (no storage ids). */
+const publicImage = ({ url, thumbUrl, alt, width, height }) => ({ url, thumbUrl, alt, width, height });
 
 function assertPublishable(title, published) {
   if (published && PLACEHOLDER_TITLE.test(title)) {
@@ -47,7 +40,7 @@ export function publicProjectsRouter() {
         .lean();
       const items = docs.map((p) => {
         const { _id, title, category, description, images } = withImages(p);
-        return { _id, title, category, description, images, imageUrl: images[0]?.url || '' };
+        return { _id, title, category, description, images: images.map(publicImage), imageUrl: images[0]?.url || '' };
       });
       res.set('Cache-Control', 'no-cache');
       res.json({ items });
@@ -56,7 +49,10 @@ export function publicProjectsRouter() {
   return router;
 }
 
-/** POST /api/admin/uploads (one photo per request) and DELETE /api/admin/uploads (discard an unsaved photo). */
+/**
+ * POST /api/admin/uploads (one photo per request; optional text field folder=gallery for album photos)
+ * and DELETE /api/admin/uploads (discard a photo that no project or album uses).
+ */
 export function adminUploadsRouter() {
   const router = Router();
 
@@ -64,7 +60,8 @@ export function adminUploadsRouter() {
     '/',
     imageUpload,
     ah(async (req, res) => {
-      res.status(201).json(await saveUpload(req.file));
+      const folder = req.body?.folder === 'gallery' ? 'gallery' : 'projects';
+      res.status(201).json(await saveUpload(req.file, folder));
     })
   );
 
@@ -73,10 +70,20 @@ export function adminUploadsRouter() {
     validate(uploadRemoveSchema),
     ah(async (req, res) => {
       const { url } = req.valid.body;
-      const used = await Project.exists({ $or: [{ 'images.url': url }, { 'images.thumbUrl': url }, { imageUrl: url }] });
-      if (used) throw new HttpError(409, 'This photo belongs to a saved project. Remove it from the project instead.');
-      const thumbUrl = url.endsWith('-thumb.webp') ? url : url.replace(/\.webp$/, '-thumb.webp');
-      await removeUpload({ url, thumbUrl });
+      const pid = cloudinaryPublicId(url);
+      const base = pid?.replace(/-thumb$/, '');
+      const uses = [{ 'images.url': url }, { 'images.thumbUrl': url }, { imageUrl: url }];
+      if (base) uses.push({ 'images.publicId': base }, { 'images.thumbPublicId': `${base}-thumb` });
+      const itemUses = [{ url }, { thumbUrl: url }];
+      if (base) itemUses.push({ publicId: base });
+      const used = (await Project.exists({ $or: uses })) || (await AlbumItem.exists({ $or: itemUses }));
+      if (used) throw new HttpError(409, 'This photo belongs to a saved project or album. Remove it there instead.');
+      if (base) {
+        await removeUpload({ publicId: base, thumbPublicId: `${base}-thumb` });
+      } else {
+        const thumbUrl = url.endsWith('-thumb.webp') ? url : url.replace(/\.webp$/, '-thumb.webp');
+        await removeUpload({ url, thumbUrl });
+      }
       res.json({ ok: true });
     })
   );
@@ -103,7 +110,7 @@ export function adminProjectsRouter() {
       const d = req.valid.body;
       const published = d.published ?? true;
       assertPublishable(d.title, published);
-      await checkImagesExist(d.images);
+      await prepareImages(d.images);
       const last = await Project.findOne().sort({ order: -1 }).select('order').lean();
       const doc = await Project.create({
         title: d.title,
@@ -163,7 +170,7 @@ export function adminProjectsRouter() {
       }
       let dropped = [];
       if (d.images) {
-        await checkImagesExist(d.images);
+        await prepareImages(d.images);
         const keep = new Set(d.images.flatMap((i) => [i.url, i.thumbUrl]));
         dropped = withImages(doc.toObject()).images.filter((i) => !keep.has(i.url));
         doc.images = d.images;

@@ -4,12 +4,35 @@ import { assetUrl } from '../lib/api.js';
 const SWIPE_PX = 40;
 
 /**
- * Photo gallery modal for one project: arrows, swipe, keyboard (Left / Right / Esc),
- * thumbnail strip, caption. Only the current photo is loaded; neighbours are preloaded.
+ * Renders one gallery item. Only photos exist today; a "video" case (reels) can be added here
+ * later without touching navigation, swipe, keyboard or the thumbnail strip.
  */
-export default function Lightbox({ project, images, onClose }) {
+function Media({ item, alt }) {
+  if (item.type && item.type !== 'photo') return null;
+  return (
+    <img
+      key={item.url}
+      className="lb-img"
+      src={assetUrl(item.url)}
+      alt={alt}
+      width={item.width || undefined}
+      height={item.height || undefined}
+      decoding="async"
+      draggable="false"
+      style={item.thumbUrl && item.thumbUrl !== item.url ? { backgroundImage: `url("${assetUrl(item.thumbUrl)}")` } : undefined}
+    />
+  );
+}
+
+/**
+ * Photo gallery modal (projects and albums): arrows, swipe, keyboard (Left / Right / Esc),
+ * thumbnail strip, caption. Only the current photo is loaded full size; neighbours are preloaded.
+ * `total` may be larger than images.length while an album is still loading its remaining pages.
+ */
+export default function Lightbox({ title, category = '', description = '', images, start = 0, total, onClose }) {
   const n = images.length;
-  const [i, setI] = useState(0);
+  const count = Math.max(total || 0, n);
+  const [i, setI] = useState(Math.min(start, Math.max(0, n - 1)));
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const stripRef = useRef(null);
@@ -18,8 +41,8 @@ export default function Lightbox({ project, images, onClose }) {
   onCloseRef.current = onClose;
 
   const go = useCallback((d) => setI((x) => (x + d + n) % n), [n]);
-  const cur = images[i];
-  const alt = cur.alt || (n > 1 ? `${project.title}, photo ${i + 1} of ${n}` : project.title);
+  const cur = images[i] || images[0];
+  const alt = cur.alt || cur.caption || (count > 1 ? `${title}, photo ${i + 1} of ${count}` : title);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -57,6 +80,7 @@ export default function Lightbox({ project, images, onClose }) {
   useEffect(() => {
     if (n < 2) return;
     for (const k of [(i + 1) % n, (i - 1 + n) % n]) {
+      if (images[k].type && images[k].type !== 'photo') continue;
       const im = new Image();
       im.src = assetUrl(images[k].url);
     }
@@ -79,10 +103,10 @@ export default function Lightbox({ project, images, onClose }) {
   };
 
   return (
-    <div ref={dialogRef} className="lightbox" role="dialog" aria-modal="true" aria-label={`${project.title}: photos`} onClick={backdrop}>
+    <div ref={dialogRef} className="lightbox" role="dialog" aria-modal="true" aria-label={`${title}: photos`} onClick={backdrop}>
       <div className="lb-top">
-        <span className="lb-count label-mono" aria-hidden={n < 2}>
-          {n > 1 ? `${i + 1} / ${n}` : ''}
+        <span className="lb-count label-mono" aria-hidden={count < 2}>
+          {count > 1 ? `${i + 1} / ${count}` : ''}
         </span>
         <button ref={closeRef} type="button" className="btn btn-icon lb-close" aria-label="Close gallery" onClick={onClose}>
           ×
@@ -98,17 +122,7 @@ export default function Lightbox({ project, images, onClose }) {
         }}
         onClick={backdrop}
       >
-        <img
-          key={cur.url}
-          className="lb-img"
-          src={assetUrl(cur.url)}
-          alt={alt}
-          width={cur.width || undefined}
-          height={cur.height || undefined}
-          decoding="async"
-          draggable="false"
-          style={cur.thumbUrl && cur.thumbUrl !== cur.url ? { backgroundImage: `url("${assetUrl(cur.thumbUrl)}")` } : undefined}
-        />
+        <Media item={cur} alt={alt} />
         {n > 1 && (
           <>
             <button type="button" className="btn btn-icon lb-prev" aria-label="Previous photo" onClick={() => go(-1)}>
@@ -122,19 +136,20 @@ export default function Lightbox({ project, images, onClose }) {
       </div>
 
       <div className="lb-caption">
-        <strong>{project.title}</strong>
-        {project.category && <span className="lb-cat"> · {project.category}</span>}
-        {project.description && <span className="lb-desc">{project.description}</span>}
+        <strong>{title}</strong>
+        {category && <span className="lb-cat"> · {category}</span>}
+        {cur.caption && <span className="lb-desc lb-item-caption">{cur.caption}</span>}
+        {description && <span className="lb-desc">{description}</span>}
       </div>
 
       {n > 1 && (
         <ul className="lb-strip" ref={stripRef}>
           {images.map((img, k) => (
-            <li key={img.url}>
+            <li key={img._id || img.url}>
               <button
                 type="button"
                 className="lb-thumb"
-                aria-label={`Show photo ${k + 1} of ${n}`}
+                aria-label={`Show photo ${k + 1} of ${count}`}
                 aria-current={k === i ? 'true' : undefined}
                 onClick={() => setI(k)}
               >
@@ -145,7 +160,7 @@ export default function Lightbox({ project, images, onClose }) {
         </ul>
       )}
       <p className="sr-only" aria-live="polite">
-        {n > 1 ? `Photo ${i + 1} of ${n}` : ''}
+        {count > 1 ? `Photo ${i + 1} of ${count}` : ''}
       </p>
     </div>
   );

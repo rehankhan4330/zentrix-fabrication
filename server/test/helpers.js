@@ -6,8 +6,21 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret-'.padEnd(64, 'x');
 process.env.CLIENT_ORIGIN = 'http://localhost:5173';
 process.env.UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'zx-uploads-'));
-// Keep real server/.env values (admin, mail keys) out of tests: dotenv never overrides set keys.
-for (const k of ['ADMIN_EMAIL', 'ADMIN_PASSWORD', 'RESEND_API_KEY', 'LEAD_NOTIFY_EMAIL', 'MAIL_FROM', 'MAIL_TRANSPORT', 'MONGODB_URI']) {
+// Keep real server/.env values (admin, mail keys, Cloudinary) out of tests: dotenv never overrides set keys.
+// Without Cloudinary values the server uses local-disk storage; cloudinary.test.js sets fake ones + mocks the client.
+for (const k of [
+  'ADMIN_EMAIL',
+  'ADMIN_PASSWORD',
+  'RESEND_API_KEY',
+  'LEAD_NOTIFY_EMAIL',
+  'MAIL_FROM',
+  'MAIL_TRANSPORT',
+  'MONGODB_URI',
+  'CLOUDINARY_CLOUD_NAME',
+  'CLOUDINARY_API_KEY',
+  'CLOUDINARY_API_SECRET',
+  'CLOUDINARY_URL',
+]) {
   process.env[k] = '';
 }
 

@@ -10,13 +10,15 @@
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
     "seed:admin": "node src/scripts/seedAdmin.js",
     "set:contact": "node src/scripts/setContact.js",
-    "migrate:images": "node src/scripts/migrateProjectImages.js"
+    "migrate:images": "node src/scripts/migrateProjectImages.js",
+    "migrate:cloudinary": "node src/scripts/migrateToCloudinary.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CHANNELS, ENQUIRY_STATUSES, JOB_TYPES, SHOP_TYPES } from './models/Enquiry.js';
+import { isStoredImageUrl } from './services/imageUrls.js';
 
 /** Normalises Indian mobile numbers: accepts +91 / 91 / 0 prefixes, spaces and dashes. */
 export function normalizeIndianMobile(raw) {
@@ -108,12 +109,13 @@ export const settingsSchema = z
   .strict();
 
 export const MAX_PROJECT_IMAGES = 10;
-const UPLOAD_PATH = /^\/uploads\/[a-f0-9]{32}(-thumb)?\.(webp|jpg|png)$/;
+// Only photos this server stored: /uploads/<id>.webp or our Cloudinary folder. publicIds are derived server-side.
+const storedImageUrl = z.string().max(300).refine(isStoredImageUrl, 'Invalid image');
 
 const projectImage = z
   .object({
-    url: z.string().regex(UPLOAD_PATH, 'Invalid image'),
-    thumbUrl: z.string().regex(UPLOAD_PATH, 'Invalid image').or(z.literal('')).optional().default(''),
+    url: storedImageUrl,
+    thumbUrl: storedImageUrl.or(z.literal('')).optional().default(''),
     alt: optStr(150),
     width: z.number().int().min(1).max(20000).optional(),
     height: z.number().int().min(1).max(20000).optional(),
@@ -145,7 +147,71 @@ export const projectBulkSchema = z
   })
   .strict();
 
-export const uploadRemoveSchema = z.object({ url: z.string().regex(UPLOAD_PATH, 'Invalid image') }).strict();
+export const uploadRemoveSchema = z.object({ url: storedImageUrl }).strict();
+
+// ---------- Gallery albums ----------
+const objectId = z.string().regex(/^[a-f0-9]{24}$/, 'Invalid id');
+const boolish = z
+  .union([z.boolean(), z.enum(['true', 'false'])])
+  .optional()
+  .transform((v) => (v === undefined ? undefined : v === true || v === 'true'));
+
+export const albumSchema = z
+  .object({
+    name: str(80).min(2, 'Album name is required'),
+    description: optStr(600),
+    category: optStr(60),
+    published: boolish,
+  })
+  .strip();
+
+export const albumUpdateSchema = z
+  .object({
+    name: str(80).min(2, 'Album name is required').optional(),
+    description: str(600).optional(),
+    category: str(60).optional(),
+    published: boolish,
+    // null = automatic cover (first photo)
+    coverItemId: objectId.nullable().optional(),
+  })
+  .strip();
+
+export const albumItemsAddSchema = z
+  .object({
+    items: z
+      .array(
+        z
+          .object({
+            url: storedImageUrl,
+            thumbUrl: storedImageUrl.or(z.literal('')).optional().default(''),
+            caption: optStr(200),
+            width: z.number().int().min(1).max(20000).optional(),
+            height: z.number().int().min(1).max(20000).optional(),
+          })
+          .strip()
+      )
+      .min(1)
+      .max(50, 'Up to 50 photos at a time'),
+  })
+  .strip();
+
+export const albumItemUpdateSchema = z.object({ caption: str(200) }).strict();
+
+export const idListSchema = z.object({ ids: z.array(objectId).min(1).max(500) }).strict();
+
+export const albumItemsBulkSchema = z
+  .object({
+    action: z.enum(['delete', 'move']),
+    ids: z.array(objectId).min(1).max(300),
+    targetAlbumId: objectId.optional(),
+  })
+  .strict()
+  .refine((d) => d.action !== 'move' || d.targetAlbumId, { message: 'Choose the album to move the photos to', path: ['targetAlbumId'] });
+
+export const galleryPageQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(60),
+});
 
 export const listQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10000).optional().default(1),

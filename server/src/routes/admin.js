@@ -7,6 +7,7 @@ import { ah, HttpError } from '../middleware/errors.js';
 import { enquiryUpdateSchema, listQuerySchema } from '../validation.js';
 import { adminSettingsRouter } from './settings.js';
 import { adminProjectsRouter, adminUploadsRouter } from './projects.js';
+import { adminAlbumsRouter } from './gallery.js';
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -126,6 +127,7 @@ export function adminRouter() {
   router.use('/settings', adminSettingsRouter());
   router.use('/projects', adminProjectsRouter());
   router.use('/uploads', adminUploadsRouter());
+  router.use('/albums', adminAlbumsRouter());
 
   return router;
 }

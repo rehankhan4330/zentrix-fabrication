@@ -5,7 +5,7 @@
  */
 export const MAX_SIDE = 2000;
 export const TARGET_BYTES = 1024 * 1024;
-export const SERVER_MAX_BYTES = 25 * 1024 * 1024; // keep in sync with server/src/routes/projects.js
+export const SERVER_MAX_BYTES = 25 * 1024 * 1024; // keep in sync with server/src/services/images.js
 
 const WEB_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const HEIC_RE = /\.(heic|heif)$/i;

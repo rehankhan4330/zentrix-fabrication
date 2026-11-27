@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { publicSettingsRouter } from './settings.js';
 import { publicProjectsRouter } from './projects.js';
 import { enquiriesRouter } from './enquiries.js';
+import { publicGalleryRouter } from './gallery.js';
 
 export function publicRouter() {
   const router = Router();
@@ -14,6 +15,7 @@ export function publicRouter() {
 
   router.use('/settings', publicSettingsRouter());
   router.use('/projects', publicProjectsRouter());
+  router.use('/gallery', publicGalleryRouter());
   router.use('/enquiries', enquiriesRouter());
 
   return router;

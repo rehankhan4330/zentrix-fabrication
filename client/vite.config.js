@@ -13,9 +13,13 @@ const PUBLIC_ROUTES = [
   '/lp/garment-shop-racks',
 ];
 
-/** Writes sitemap.xml and robots.txt into dist using VITE_SITE_URL (placeholder if empty). */
-function seoFiles(siteUrl) {
+/**
+ * Writes sitemap.xml and robots.txt into dist using VITE_SITE_URL (placeholder if empty).
+ * Gallery album pages are dynamic: robots.txt also points to the API's /api/gallery/sitemap.xml.
+ */
+function seoFiles(siteUrl, apiUrl) {
   const base = (siteUrl || 'https://YOUR-DOMAIN.example').replace(/\/$/, '');
+  const apiBase = (apiUrl || base).replace(/\/$/, '');
   return {
     name: 'zentrix-seo-files',
     apply: 'build',
@@ -32,7 +36,7 @@ function seoFiles(siteUrl) {
       this.emitFile({
         type: 'asset',
         fileName: 'robots.txt',
-        source: `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${base}/sitemap.xml\n`,
+        source: `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${base}/sitemap.xml\nSitemap: ${apiBase}/api/gallery/sitemap.xml\n`,
       });
     },
   };
@@ -41,6 +45,7 @@ function seoFiles(siteUrl) {
 /**
  * Static og:image / twitter:image in index.html (crawlers of WhatsApp / Facebook do not run JS).
  * Absolute URL when VITE_SITE_URL is set, otherwise the site-relative path.
+ * data-rh: react-helmet replaces these in the browser with the page's own tags (no duplicates).
  */
 function socialImage(siteUrl) {
   const img = `${(siteUrl || '').replace(/\/$/, '')}${brand.logo}`;
@@ -48,8 +53,8 @@ function socialImage(siteUrl) {
     name: 'zentrix-social-image',
     transformIndexHtml() {
       return [
-        { tag: 'meta', attrs: { property: 'og:image', content: img }, injectTo: 'head' },
-        { tag: 'meta', attrs: { name: 'twitter:image', content: img }, injectTo: 'head' },
+        { tag: 'meta', attrs: { property: 'og:image', content: img, 'data-rh': 'true' }, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: img, 'data-rh': 'true' }, injectTo: 'head' },
       ];
     },
   };
@@ -58,7 +63,7 @@ function socialImage(siteUrl) {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   return {
-    plugins: [react(), seoFiles(env.VITE_SITE_URL), socialImage(env.VITE_SITE_URL)],
+    plugins: [react(), seoFiles(env.VITE_SITE_URL, env.VITE_API_URL), socialImage(env.VITE_SITE_URL)],
     server: {
       port: 5173,
       proxy: {

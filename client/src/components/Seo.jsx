@@ -45,9 +45,10 @@ function useLocalBusiness() {
  * og:image / twitter:image are static in index.html (added by vite.config.js) so link
  * previews on WhatsApp / Facebook work without JavaScript.
  */
-export default function Seo({ title, description, path = '/', noindex = false, localBusiness = false }) {
+export default function Seo({ title, description, path = '/', noindex = false, localBusiness = false, image = '' }) {
   const ld = useLocalBusiness();
   const canonical = SITE_URL ? `${SITE_URL}${path}` : '';
+  const img = absolute(image || clientFacts.ogImage || brand.logo);
   return (
     <Helmet>
       <html lang="en" />
@@ -63,6 +64,9 @@ export default function Seo({ title, description, path = '/', noindex = false, l
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
+      {/* Page image (album cover, else the site image). The static copy in index.html serves crawlers without JS. */}
+      <meta property="og:image" content={img} />
+      <meta name="twitter:image" content={img} />
       {localBusiness && <script type="application/ld+json">{JSON.stringify(ld)}</script>}
     </Helmet>
   );

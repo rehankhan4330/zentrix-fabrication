@@ -34,7 +34,7 @@ export function errorHandler(err, _req, res, _next) {
     message = 'Invalid id';
   }
 
-  if (status >= 500) {
+  if (status >= 500 && !err.expose) {
     // Log server-side only. Never send stack traces to the client.
     if (!config.isTest) console.error('[error]', err.message, config.isProd ? '' : err.stack);
     message = 'Something went wrong. Please try again.';

@@ -37,9 +37,13 @@ export async function preparePhoto(file) {
   }
 }
 
-/** Uploads one prepared photo. Resolves to { url, thumbUrl, width, height, bytes }. */
-export function uploadPhoto(file, onProgress) {
+/**
+ * Uploads one prepared photo. folder: 'projects' (default) or 'gallery' (album photos, own Cloudinary folder).
+ * Resolves to { url, thumbUrl, width, height, bytes }.
+ */
+export function uploadPhoto(file, onProgress, folder = 'projects') {
   const fd = new FormData();
+  fd.append('folder', folder);
   fd.append('image', file, file.name);
   return uploadFile('/api/admin/uploads', fd, { onProgress });
 }

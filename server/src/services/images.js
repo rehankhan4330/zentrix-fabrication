@@ -5,6 +5,8 @@ import multer from 'multer';
 import sharp from 'sharp';
 import { HttpError } from '../middleware/errors.js';
 import { UPLOAD_DIR } from '../paths.js';
+import { CLOUDINARY_FOLDERS, LOCAL_URL_RE, cloudinaryPublicId, isLocalUrl } from './imageUrls.js';
+import { cloudinaryEnabled, destroyImage, safeMessage, uploadBuffer } from './cloudinary.js';
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 const EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
@@ -18,9 +20,10 @@ const QUALITIES = [82, 72, 62]; // lower quality only if the WebP is still over 
 
 const TYPE_ERROR = 'Only JPEG, PNG or WebP images are allowed';
 const READ_ERROR = 'This image could not be read. It may be damaged. Please try another photo.';
+const CLOUD_ERROR = 'Could not save the photo to cloud storage (Cloudinary). Please try again in a minute.';
 
-/** Paths the API hands out: /uploads/<32 hex>.webp and /uploads/<32 hex>-thumb.webp (old uploads: .jpg/.png). */
-export const UPLOAD_URL_RE = /^\/uploads\/[a-f0-9]{32}(-thumb)?\.(webp|jpg|png)$/;
+/** 502 with a message the admin may see (the error handler hides other 5xx messages). */
+const cloudError = () => Object.assign(new HttpError(502, CLOUD_ERROR), { expose: true });
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -70,22 +73,56 @@ export async function processImage(buffer) {
         .toBuffer({ resolveWithObject: true });
       if (full.data.length <= TARGET_BYTES) break;
     }
-    const thumb = await sharp(full.data).resize({ width: THUMB_PX, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
+    const thumb = await makeThumbBuffer(full.data);
     return { full: full.data, thumb, width: full.info.width, height: full.info.height };
   } catch {
     throw new HttpError(400, READ_ERROR);
   }
 }
 
-/** Validates, compresses and stores an uploaded file. Returns the image item for a project. */
-export async function saveUpload(file) {
+/** 600 px wide WebP thumbnail of an (already rotated) image buffer. */
+export const makeThumbBuffer = (buffer) =>
+  sharp(buffer).rotate().resize({ width: THUMB_PX, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
+
+/** Uploads the processed photo + thumbnail to Cloudinary (zentrix/<folder>/<id> and <id>-thumb). */
+async function storeInCloudinary(id, img, folder) {
+  const base = `${CLOUDINARY_FOLDERS[folder] || CLOUDINARY_FOLDERS.projects}/${id}`;
+  let full;
+  try {
+    full = await uploadBuffer(img.full, base);
+    if (!cloudinaryPublicId(full.secure_url)) throw new Error('unexpected Cloudinary URL format (check the folder settings)');
+    const thumb = await uploadBuffer(img.thumb, `${base}-thumb`);
+    if (!cloudinaryPublicId(thumb.secure_url)) throw new Error('unexpected Cloudinary URL format (check the folder settings)');
+    return {
+      url: full.secure_url,
+      thumbUrl: thumb.secure_url,
+      publicId: full.public_id,
+      thumbPublicId: thumb.public_id,
+      width: img.width,
+      height: img.height,
+      bytes: img.full.length,
+    };
+  } catch (err) {
+    console.error(`[uploads] Cloudinary upload failed: ${safeMessage(err)}`);
+    if (full?.public_id) await destroyImage(full.public_id);
+    throw cloudError();
+  }
+}
+
+/**
+ * Validates, compresses and stores an uploaded file: Cloudinary when configured (folder
+ * "projects" or "gallery"), otherwise the local disk (development / tests). Returns the image item.
+ */
+export async function saveUpload(file, folder = 'projects') {
   if (!file) throw new HttpError(400, 'Please choose an image');
   const kind = sniff(file.buffer);
   if (!kind || !ALLOWED.includes(kind)) throw new HttpError(400, TYPE_ERROR);
 
   const img = await processImage(file.buffer);
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
   const id = crypto.randomBytes(16).toString('hex');
+  if (cloudinaryEnabled()) return storeInCloudinary(id, img, folder);
+
+  await fs.mkdir(UPLOAD_DIR, { recursive: true });
   await fs.writeFile(path.join(UPLOAD_DIR, `${id}.webp`), img.full);
   await fs.writeFile(path.join(UPLOAD_DIR, `${id}-thumb.webp`), img.thumb);
   return {
@@ -97,28 +134,52 @@ export async function saveUpload(file) {
   };
 }
 
-const fileOf = (url) => (typeof url === 'string' && UPLOAD_URL_RE.test(url) ? path.join(UPLOAD_DIR, path.basename(url)) : null);
+/** Absolute path of a local-disk upload, or null for anything else. */
+export const localFile = (url) => (typeof url === 'string' && LOCAL_URL_RE.test(url) ? path.join(UPLOAD_DIR, path.basename(url)) : null);
 
+/** Local photos must exist on disk; Cloudinary urls are already checked to be ours (cloud + folder). */
 export async function uploadExists(url) {
-  const f = fileOf(url);
-  if (!f) return false;
-  return fs.access(f).then(
+  if (!isLocalUrl(url)) return Boolean(cloudinaryPublicId(url));
+  return fs.access(localFile(url)).then(
     () => true,
     () => false
   );
 }
 
-/** Deletes a stored photo and its thumbnail. Ignores anything that is not one of our upload paths. */
+/**
+ * Every photo a project or album refers to must be one we stored (uploaded first via
+ * /api/admin/uploads). Cloudinary publicIds are derived from the urls here, never taken from the request.
+ */
+export async function prepareStoredImages(images) {
+  for (const img of images) {
+    if (!(await uploadExists(img.url))) {
+      throw new HttpError(400, 'A photo was not found on the server. Please remove it and upload it again.', {
+        images: 'A photo is missing on the server',
+      });
+    }
+    if (img.thumbUrl && !(await uploadExists(img.thumbUrl))) img.thumbUrl = '';
+    img.publicId = cloudinaryPublicId(img.url) || undefined;
+    img.thumbPublicId = cloudinaryPublicId(img.thumbUrl) || undefined;
+  }
+  return images;
+}
+
+/**
+ * Deletes a stored photo and its thumbnail: Cloudinary destroy for cloud photos, unlink for
+ * local ones. Ignores anything that is not one of our photos. Never throws.
+ */
 export async function removeUpload(img) {
+  const ids = new Set([img?.publicId || cloudinaryPublicId(img?.url), img?.thumbPublicId || cloudinaryPublicId(img?.thumbUrl)]);
+  for (const id of ids) if (id) await destroyImage(id);
   for (const url of new Set([img?.url, img?.thumbUrl])) {
-    const f = fileOf(url);
+    const f = localFile(url);
     if (f) await fs.unlink(f).catch(() => {});
   }
 }
 
 /** Creates a thumbnail for an existing stored photo (used to migrate old single-image projects). */
 export async function makeThumbFor(url) {
-  const f = fileOf(url);
+  const f = localFile(url);
   if (!f) return null;
   const buf = await fs.readFile(f);
   const meta = await sharp(buf).metadata();

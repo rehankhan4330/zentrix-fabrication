@@ -83,7 +83,7 @@ export default function ProjectsGallery() {
 
       {open && (
         <Suspense fallback={null}>
-          <Lightbox project={open} images={projectImages(open)} onClose={close} />
+          <Lightbox title={open.title} category={open.category} description={open.description} images={projectImages(open)} onClose={close} />
         </Suspense>
       )}
     </section>

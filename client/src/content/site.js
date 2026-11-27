@@ -37,6 +37,7 @@ export const nav = [
   { id: 'design', label: 'Design your rack' },
 ];
 export const navWork = { id: 'work', label: 'Our work' };
+export const navGallery = { id: 'gallery', label: 'Gallery' };
 
 /** Areas served (stated by the business). */
 export const areas = ['Mumbai', 'Thane', 'Bhiwandi', 'Kalyan'];
@@ -215,6 +216,23 @@ export const configurator = {
 export const gallery = {
   kicker: 'Our work',
   title: 'Our work',
+};
+
+/** Photo albums ("Gallery" section + /gallery/:slug pages). */
+export const albums = {
+  kicker: 'Gallery',
+  title: 'Photo gallery',
+  lead: 'Browse photos of our work by type.',
+  back: 'Back to gallery',
+  share: 'Share',
+  copied: 'Link copied',
+  ask: 'Ask about this',
+  loadMore: 'Load more photos',
+  /** Prefilled WhatsApp text for "Ask about this". */
+  askText: (name, url) => `Hello Zentrix Fabrication, I saw the "${name}" photos on your website (${url}). I would like to know more.`,
+  /** Same wording as server/src/routes/galleryPage.js (link previews). */
+  pageTitle: (a) => `${a.name} photos | Zentrix Fabrication`,
+  pageDescription: (a) => a.description || `${a.count} ${a.count === 1 ? 'photo' : 'photos'} in the ${a.name} album by Zentrix Fabrication.`,
 };
 
 /** Landing pages for ads (/lp/:slug). Benefits only restate what the business does. */

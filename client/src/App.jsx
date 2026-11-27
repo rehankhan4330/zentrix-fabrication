@@ -7,6 +7,7 @@ import { SettingsProvider } from './hooks/useSettings.jsx';
 import { trackPageView } from './lib/track.js';
 
 const AdminApp = lazy(() => import('./pages/admin/AdminApp.jsx'));
+const AlbumPage = lazy(() => import('./pages/AlbumPage.jsx'));
 
 function RouteEffects() {
   const { pathname, hash } = useLocation();
@@ -40,6 +41,14 @@ export default function App() {
         />
         <Route path="/" element={<Home />} />
         <Route path="/lp/:slug" element={<LandingPage />} />
+        <Route
+          path="/gallery/:slug"
+          element={
+            <Suspense fallback={<div className="page-loading">Loading...</div>}>
+              <AlbumPage />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </SettingsProvider>

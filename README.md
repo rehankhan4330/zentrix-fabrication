@@ -37,6 +37,7 @@ To use your own database, set `MONGODB_URI` in `server/.env`:
 | `npm test` | Server tests (validation, auth, admin, uploads) with an in-memory MongoDB |
 | `npm run lint` | ESLint for the client |
 | `npm run seed:admin` | Create the admin, or reset its password |
+| `npm run migrate:cloudinary -w server [-- --dry-run]` | Copy old local-disk project photos to Cloudinary (see "Photo storage") |
 
 ## Environment variables
 **server/.env**
@@ -56,8 +57,10 @@ To use your own database, set `MONGODB_URI` in `server/.env`:
 | `ADMIN_COOKIE_DOMAIN` | no | e.g. `.example.com` when API and site are on different sub-domains |
 | `TRUST_PROXY` | no | `1` behind Nginx / Render / Railway etc. (correct client IP for rate limits) |
 | `SERVE_CLIENT` | no | `1` = this server also serves `client/dist` (one-domain deploy) |
+| `SITE_URL` | no | public website address used in the gallery sitemap and album link previews. Default: the first `CLIENT_ORIGIN` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | yes on Render | project photos are stored on Cloudinary. Empty = local disk `server/uploads` (fine for development, **lost on every Render redeploy**). Cloudinary Console → Settings → API Keys: the secret is the long hidden value next to the numeric key, not the key itself |
 
-On start the server prints one status line for each: `[db] connected…`, `[admin] …`, `[mailer] lead e-mails via resend to N recipient(s)` (or why they're disabled). The API key and passwords are never printed.
+On start the server prints one status line for each: `[db] connected…`, `[admin] …`, `[mailer] lead e-mails via resend to N recipient(s)` (or why they're disabled), `[uploads] project photos -> Cloudinary` (or `local disk` and why). API keys, secrets and passwords are never printed.
 
 **client/.env** (public: these values end up in the browser)
 | Var | Notes |
@@ -68,13 +71,13 @@ On start the server prints one status line for each: `[db] connected…`, `[admi
 | `VITE_GA_ID` | GA4 `G-…`. Nothing loads when empty |
 
 ## Routes
-Site: `/`, `/lp/shop-racks`, `/lp/display-counters`, `/lp/glass-work`, `*` (404)
-Admin: `/admin/login`, `/admin` (dashboard), `/admin/enquiries`, `/admin/projects`, `/admin/settings`
+Site: `/`, `/lp/shop-racks`, `/lp/display-counters`, `/lp/glass-work`, `/gallery/:slug` (photo album), `*` (404)
+Admin: `/admin/login`, `/admin` (dashboard), `/admin/enquiries`, `/admin/projects`, `/admin/gallery` (albums), `/admin/gallery/:id` (album photos), `/admin/settings`
 
 API:
-- Public: `POST /api/enquiries`, `GET /api/settings`, `GET /api/projects`, `GET /api/health`
+- Public: `POST /api/enquiries`, `GET /api/settings`, `GET /api/projects`, `GET /api/gallery` (published albums with photos), `GET /api/gallery/:slug?page=&limit=` (album + photos, max 100 per page), `GET /api/gallery/sitemap.xml`, `GET /api/health`
 - Auth: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
-- Admin (cookie): `GET /api/admin/stats`, `GET /api/admin/enquiries`, `PATCH|DELETE /api/admin/enquiries/:id`, `GET /api/admin/enquiries/export.csv`, `GET|PUT /api/admin/settings`, `GET|POST /api/admin/projects`, `PUT|DELETE /api/admin/projects/:id`, `PATCH /api/admin/projects/reorder`, `POST /api/admin/projects/bulk` (publish / unpublish / delete), `POST /api/admin/uploads` (one photo, multipart field `image`), `DELETE /api/admin/uploads` (discard an unsaved photo)
+- Admin (cookie): `GET /api/admin/stats`, `GET /api/admin/enquiries`, `PATCH|DELETE /api/admin/enquiries/:id`, `GET /api/admin/enquiries/export.csv`, `GET|PUT /api/admin/settings`, `GET|POST /api/admin/projects`, `PUT|DELETE /api/admin/projects/:id`, `PATCH /api/admin/projects/reorder`, `POST /api/admin/projects/bulk` (publish / unpublish / delete), `POST /api/admin/uploads` (one photo, multipart field `image`, optional field `folder=gallery`), `DELETE /api/admin/uploads` (discard an unsaved photo), `GET|POST /api/admin/albums`, `PATCH /api/admin/albums/reorder`, `GET|PUT|DELETE /api/admin/albums/:id`, `POST /api/admin/albums/:id/items` (add up to 50 uploaded photos), `PATCH /api/admin/albums/:id/items/reorder`, `PUT|DELETE /api/admin/albums/:id/items/:itemId`, `POST /api/admin/albums/:id/items/bulk` (delete / move)
 
 ## Ads and tracking
 - Links with `utm_*`, `?ref=indiamart` or `?src=…` are remembered for the session and saved with the enquiry. The channel is set automatically (indiamart / meta / whatsapp / other / website).
@@ -103,9 +106,21 @@ server {
   location /         { try_files $uri /index.html; }
 }
 ```
-**Uploads:** `server/uploads/` must be on persistent disk (or set `UPLOAD_DIR`) and backed up with the database.
-**Project photos:** each project has up to 10 photos (first = cover); "Bulk add projects" creates one draft per photo ("Untitled project N", cannot be published until renamed). Photos of any size can be chosen: the browser shrinks each to max 2000 px WebP (~1 MB) and uploads them one by one to `/api/admin/uploads`; the server re-encodes every upload with sharp (auto-rotate, max 2000 px, WebP q82, metadata stripped) and writes a 600 px `-thumb.webp`. Removed photos are deleted from disk when the project is saved or deleted. The server accepts raw files up to 25 MB as a fallback, so any proxy in front must allow at least 26 MB bodies on `/api/admin/uploads`.
-Old single-photo projects keep working (converted on read and on save). `npm run migrate:images -w server` converts them in the database and creates their thumbnails (safe to re-run, deletes nothing).
+**Project photos:** each project has up to 10 photos (first = cover); "Bulk add projects" creates one draft per photo ("Untitled project N", cannot be published until renamed). Photos of any size can be chosen: the browser shrinks each to max 2000 px WebP (~1 MB) and uploads them one by one to `/api/admin/uploads`; the server re-encodes every upload with sharp (auto-rotate, max 2000 px, WebP q82, metadata stripped) and makes a 600 px thumbnail. The server accepts raw files up to 25 MB as a fallback, so any proxy in front must allow at least 26 MB bodies on `/api/admin/uploads`.
+
+### Gallery (photo albums)
+- Admin > Gallery: albums ("Racks", "Counters", "Glass Work", "Window Grills" are created on the first server start, unpublished). Open an album, then "Add photos": select or drag up to 50 photos at a time (max 300 per album). Each photo is compressed in the browser and uploaded one by one with progress; a failed photo gets a Retry button while the rest continue. Drag to reorder, "Set as cover" (default cover = first photo), captions, multi-select to delete or move to another album.
+- Website: the "Gallery" section (nav link, `#gallery`) lists published albums that have at least one photo as folder cards; it is hidden when there are none. `/gallery/:slug` shows the album: thumbnail grid loaded 60 at a time (infinite scroll + "Load more"), lightbox over the whole album, Share (copies the link) and "Ask about this" on WhatsApp (only when the WhatsApp number is set).
+- SEO: album pages have their own title, description and og:image (album cover). robots.txt lists `/api/gallery/sitemap.xml` (album pages). With `SERVE_CLIENT=1` the server also puts the album title and cover into the HTML, so WhatsApp / Facebook link previews show the album; with a separate static host they show the site-wide image.
+- Videos ("Reels") are prepared in the data model (`type: photo | video`) but not built yet.
+
+### Photo storage: Cloudinary
+- With the three `CLOUDINARY_*` variables set, every photo and its thumbnail are uploaded to Cloudinary: project photos in `zentrix/projects`, album photos in `zentrix/gallery` (public ids `zentrix/<folder>/<id>` and `<id>-thumb`). Deleting album photos or albums also deletes their files. The project stores `url` (https), `thumbUrl` and both public ids. Removing a photo (on Save), Cancel on an unsaved photo, deleting a project and bulk delete also delete both files on Cloudinary. A photo used by a saved project can never be discarded directly.
+- Without the variables (local development, tests) photos go to `server/uploads/` (or `UPLOAD_DIR`) and are served from `/uploads/…`. In production the server logs a clear warning at start. Old `/uploads/…` photos keep working next to Cloudinary ones.
+- **Render:** add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` under the service's Environment, then redeploy. Check the log line `[uploads] project photos -> Cloudinary`. If Cloudinary is down or the keys are wrong, the admin sees "Could not save the photo to cloud storage (Cloudinary)" (HTTP 502) and nothing is half-saved.
+- **Free tier:** Cloudinary's free plan gives a monthly credit allowance shared by storage, bandwidth and transformations (check the current numbers on cloudinary.com/pricing). At ~350 KB per photo + ~10 KB thumbnail that is thousands of photos. No Cloudinary transformations are used (files are already WebP), so delivery only counts bandwidth.
+- **Move existing local photos:** `npm run migrate:cloudinary -w server -- --dry-run` lists what would be uploaded; `npm run migrate:cloudinary -w server` uploads every `/uploads/…` photo (and makes missing thumbnails), points the projects at the Cloudinary urls, keeps the local files and is safe to re-run. Run it where the old `server/uploads` folder still exists (e.g. locally with the production `MONGODB_URI`).
+- Old single-photo projects keep working (converted on read and on save); `npm run migrate:images -w server` converts them in the database (safe to re-run, deletes nothing). `migrate:cloudinary` also handles them.
 
 ## Security notes
 helmet (CSP), CORS allowlist, `express-mongo-sanitize`, 100 kb body limit, zod validation, honeypot field, rate limits (enquiries 5 / 15 min / IP, login 10 failed / 15 min), bcrypt cost 12, JWT in an httpOnly cookie, no stack traces in responses, hashed IPs, uploads checked by file signature and re-encoded.

@@ -67,6 +67,20 @@ describe('image uploads', () => {
     assert.equal(thumb.height, 900);
   });
 
+  test('without Cloudinary settings photos fall back to the local disk', async () => {
+    const { app, agent } = await adminAgent();
+    const res = await postFile(agent, await smallPng(), 'a.png', 'image/png');
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.match(res.body.url, /^\/uploads\/[a-f0-9]{32}\.webp$/);
+    assert.equal(res.body.publicId, undefined);
+    assert.equal(await exists(res.body.url), true);
+    assert.equal(await exists(res.body.thumbUrl), true);
+    assert.equal((await request(app).get(res.body.url)).status, 200);
+    const created = await agent.post('/api/admin/projects').send({ title: 'Local photo', images: [res.body] });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.images[0].publicId, undefined);
+  });
+
   test('file over 25 MB is rejected with a clear message', async () => {
     const { agent } = await adminAgent();
     const big = Buffer.alloc(26 * 1024 * 1024);

@@ -11,6 +11,7 @@ import { publicRouter } from './routes/public.js';
 import { authRouter } from './routes/auth.js';
 import { adminRouter } from './routes/admin.js';
 import { errorHandler, notFound } from './middleware/errors.js';
+import { galleryPageHtml } from './routes/galleryPage.js';
 import { CLIENT_DIST, UPLOAD_DIR } from './paths.js';
 
 export function createApp() {
@@ -26,7 +27,7 @@ export function createApp() {
           'script-src': ["'self'", 'https://connect.facebook.net', 'https://www.googletagmanager.com'],
           'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
-          'img-src': ["'self'", 'data:', 'blob:', 'https://www.facebook.com', 'https://*.google-analytics.com', 'https://*.googletagmanager.com'],
+          'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https://www.facebook.com', 'https://*.google-analytics.com', 'https://*.googletagmanager.com'],
           'connect-src': [
             "'self'",
             'https://*.google-analytics.com',
@@ -81,6 +82,7 @@ export function createApp() {
   if (config.serveClient && fs.existsSync(path.join(CLIENT_DIST, 'index.html'))) {
     app.use(express.static(CLIENT_DIST, { index: false, maxAge: '1h' }));
     app.use('/assets', express.static(path.join(CLIENT_DIST, 'assets'), { maxAge: '1y', immutable: true }));
+    app.get('/gallery/:slug', galleryPageHtml); // album title + cover in the HTML for link previews
     app.get('*', (_req, res) => res.sendFile(path.join(CLIENT_DIST, 'index.html')));
   }
 

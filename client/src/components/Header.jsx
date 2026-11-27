@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { brand, nav, navWork } from '../content/site.js';
+import { brand, nav, navGallery, navWork } from '../content/site.js';
 import { useProjects } from '../hooks/useProjects.js';
+import { useGallery } from '../hooks/useGallery.js';
 
 export function Logo() {
   return (
@@ -40,8 +41,9 @@ export default function Header({ home = false }) {
   const href = (id) => (home ? `#${id}` : `/#${id}`);
   const close = () => setOpen(false);
   const projects = useProjects();
-  // "Our work" only when the gallery (section #work) is actually shown
-  const links = projects.length ? [nav[0], navWork, ...nav.slice(1)] : nav;
+  const albums = useGallery();
+  // "Our work" / "Gallery" only when those sections (#work / #gallery) are actually shown
+  const links = [nav[0], ...(projects.length ? [navWork] : []), ...(albums.length ? [navGallery] : []), ...nav.slice(1)];
 
   return (
     <header className={`site-header ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>

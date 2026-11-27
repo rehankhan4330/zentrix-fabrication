@@ -7,6 +7,8 @@ import Login from './Login.jsx';
 import Dashboard from './Dashboard.jsx';
 import Enquiries from './Enquiries.jsx';
 import Projects from './Projects.jsx';
+import GalleryAdmin from './GalleryAdmin.jsx';
+import AlbumAdmin from './AlbumAdmin.jsx';
 import Settings from './Settings.jsx';
 import '../../styles/admin.css';
 
@@ -71,6 +73,7 @@ function Layout({ children }) {
     ['/admin', 'Dashboard', true],
     ['/admin/enquiries', 'Enquiries'],
     ['/admin/projects', 'Projects'],
+    ['/admin/gallery', 'Gallery'],
     ['/admin/settings', 'Settings'],
   ];
   return (
@@ -142,6 +145,8 @@ export default function AdminApp() {
                   <Route index element={<Dashboard />} />
                   <Route path="enquiries" element={<Enquiries />} />
                   <Route path="projects" element={<Projects />} />
+                  <Route path="gallery" element={<GalleryAdmin />} />
+                  <Route path="gallery/:id" element={<AlbumAdmin />} />
                   <Route path="settings" element={<Settings />} />
                   <Route path="*" element={<Navigate to="/admin" replace />} />
                 </Routes>
