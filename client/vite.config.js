@@ -1,0 +1,83 @@
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+import { brand } from './src/content/site.js';
+
+const PUBLIC_ROUTES = [
+  '/',
+  '/lp/shop-racks',
+  '/lp/display-counters',
+  '/lp/glass-work',
+  '/lp/medical-store-racks',
+  '/lp/kirana-racks',
+  '/lp/mobile-shop-counters',
+  '/lp/garment-shop-racks',
+];
+
+/** Writes sitemap.xml and robots.txt into dist using VITE_SITE_URL (placeholder if empty). */
+function seoFiles(siteUrl) {
+  const base = (siteUrl || 'https://YOUR-DOMAIN.example').replace(/\/$/, '');
+  return {
+    name: 'zentrix-seo-files',
+    apply: 'build',
+    generateBundle() {
+      const today = new Date().toISOString().slice(0, 10);
+      const urls = PUBLIC_ROUTES.map(
+        (p) => `  <url><loc>${base}${p}</loc><lastmod>${today}</lastmod><priority>${p === '/' ? '1.0' : '0.8'}</priority></url>`
+      ).join('\n');
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'robots.txt',
+        source: `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${base}/sitemap.xml\n`,
+      });
+    },
+  };
+}
+
+/**
+ * Static og:image / twitter:image in index.html (crawlers of WhatsApp / Facebook do not run JS).
+ * Absolute URL when VITE_SITE_URL is set, otherwise the site-relative path.
+ */
+function socialImage(siteUrl) {
+  const img = `${(siteUrl || '').replace(/\/$/, '')}${brand.logo}`;
+  return {
+    name: 'zentrix-social-image',
+    transformIndexHtml() {
+      return [
+        { tag: 'meta', attrs: { property: 'og:image', content: img }, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: img }, injectTo: 'head' },
+      ];
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  return {
+    plugins: [react(), seoFiles(env.VITE_SITE_URL), socialImage(env.VITE_SITE_URL)],
+    server: {
+      port: 5173,
+      proxy: {
+        '/api': 'http://localhost:5000',
+        '/uploads': 'http://localhost:5000',
+      },
+    },
+    build: {
+      target: 'es2019',
+      sourcemap: false,
+      chunkSizeWarningLimit: 700,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/three')) return 'three';
+            if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) return 'react';
+          },
+        },
+      },
+    },
+  };
+});

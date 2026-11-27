@@ -1,0 +1,69 @@
+import { Helmet } from 'react-helmet-async';
+import { areas, brand, clientFacts, services } from '../content/site.js';
+import { useSettings } from '../hooks/useSettings.jsx';
+
+const SITE_URL = (import.meta.env.VITE_SITE_URL || '').replace(/\/$/, '');
+
+/** Absolute URL: VITE_SITE_URL when set, otherwise the current origin (JSON-LD is read by JS-running crawlers). */
+function absolute(url) {
+  if (!url || /^https?:\/\//.test(url)) return url;
+  const base = SITE_URL || (typeof window !== 'undefined' ? window.location.origin : '');
+  return `${base}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+/** LocalBusiness JSON-LD with ONLY known fields. */
+function useLocalBusiness() {
+  const s = useSettings();
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    name: brand.name,
+    description: brand.description,
+    logo: absolute(brand.mark),
+    image: absolute(clientFacts.ogImage || brand.logo),
+    areaServed: areas.map((name) => ({ '@type': 'City', name })),
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: 'Services',
+      itemListElement: services.items.map((it) => ({
+        '@type': 'Offer',
+        itemOffered: { '@type': 'Service', name: it.title },
+      })),
+    },
+  };
+  if (SITE_URL) data.url = SITE_URL;
+  if (s.phone) data.telephone = s.phone;
+  if (s.email) data.email = s.email;
+  if (s.area) data.address = { '@type': 'PostalAddress', streetAddress: s.area, addressCountry: 'IN' };
+  const sameAs = [s.instagram, s.facebook, s.indiamartUrl].filter(Boolean);
+  if (sameAs.length) data.sameAs = sameAs;
+  return data;
+}
+
+/**
+ * Per-page title, description, canonical, Open Graph and Twitter tags.
+ * og:image / twitter:image are static in index.html (added by vite.config.js) so link
+ * previews on WhatsApp / Facebook work without JavaScript.
+ */
+export default function Seo({ title, description, path = '/', noindex = false, localBusiness = false }) {
+  const ld = useLocalBusiness();
+  const canonical = SITE_URL ? `${SITE_URL}${path}` : '';
+  return (
+    <Helmet>
+      <html lang="en" />
+      <title>{title}</title>
+      <meta name="description" content={description} />
+      {noindex && <meta name="robots" content="noindex, nofollow" />}
+      {canonical && <link rel="canonical" href={canonical} />}
+      <meta property="og:type" content="website" />
+      <meta property="og:site_name" content={brand.name} />
+      <meta property="og:title" content={title} />
+      <meta property="og:description" content={description} />
+      {canonical && <meta property="og:url" content={canonical} />}
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={title} />
+      <meta name="twitter:description" content={description} />
+      {localBusiness && <script type="application/ld+json">{JSON.stringify(ld)}</script>}
+    </Helmet>
+  );
+}

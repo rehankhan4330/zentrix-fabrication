@@ -1,0 +1,119 @@
+# Zentrix Fabrication — website
+
+React 18 + Vite client (three.js 0.128.0 3D viewers) and Node/Express + MongoDB API, in one npm-workspaces repo.
+
+```
+client/   React app (public site, ad landing pages, /admin)
+server/   Express API, Mongoose models, uploads, tests
+```
+
+## Requirements
+- Node 20+ and npm 10+
+- MongoDB: Atlas, a local `mongod`, or nothing. In development the server starts a local fallback DB automatically (see below).
+
+## Setup
+```bash
+npm install
+cp server/.env.example server/.env     # then edit (Windows: copy)
+cp client/.env.example client/.env
+npm run dev                            # API on :5000, site on :5173
+```
+**Admin login:** set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `server/.env` and the admin is created on the first start. Or run `npm run seed:admin`, which uses those values if set and otherwise asks (hidden password input).
+
+Open http://localhost:5173 (site) and http://localhost:5173/admin (admin).
+
+**Dev database fallback.** If `MONGODB_URI` points to `127.0.0.1`/`localhost` and no MongoDB is running, the server prints a notice and starts `mongodb-memory-server` on that port. Data is kept in `server/.dev-db/`. `seed:admin` uses the same fallback. This never happens in production.
+
+To use your own database, set `MONGODB_URI` in `server/.env`:
+- Local: `mongodb://127.0.0.1:27017/zentrix`
+- Atlas: `mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/zentrix?retryWrites=true&w=majority` (in Atlas → Network Access, allow your server's IP)
+
+## Scripts (root)
+| Script | What |
+|---|---|
+| `npm run dev` | API (auto-restart) + Vite dev server together |
+| `npm run build` | Production build of the client → `client/dist` (also writes `sitemap.xml`, `robots.txt`) |
+| `npm start` | Start the API (production) |
+| `npm test` | Server tests (validation, auth, admin, uploads) with an in-memory MongoDB |
+| `npm run lint` | ESLint for the client |
+| `npm run seed:admin` | Create the admin, or reset its password |
+
+## Environment variables
+**server/.env**
+| Var | Required | Notes |
+|---|---|---|
+| `NODE_ENV` | yes | `development` locally, `production` on the server (secure cookie, no dev DB fallback) |
+| `PORT` | no | default 5000 |
+| `MONGODB_URI` | yes (prod) | see above. Put the DB name after the host (`…mongodb.net/zentrix?…`), otherwise MongoDB uses `test` |
+| `JWT_SECRET` | yes (prod) | 64 random hex chars: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `CLIENT_ORIGIN` | yes | allowed browser origins, comma separated, e.g. `https://www.example.com` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | no | admin created on server start if it doesn't exist (password min 10 chars). An existing admin is never overwritten on start. To change the password, edit it and run `npm run seed:admin` |
+| `MAIL_TRANSPORT` | no | `resend`, `smtp`, `fake` (logs only, sends nothing) or `none` |
+| `RESEND_API_KEY` | for resend | Resend API key |
+| `MAIL_FROM` | for resend/smtp | sender, on a domain verified in Resend, e.g. `Zentrix Leads <leads@yourdomain.com>` |
+| `LEAD_NOTIFY_EMAIL` | for e-mails | where new enquiries are sent (comma separated for several) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | only for smtp | |
+| `ADMIN_COOKIE_DOMAIN` | no | e.g. `.example.com` when API and site are on different sub-domains |
+| `TRUST_PROXY` | no | `1` behind Nginx / Render / Railway etc. (correct client IP for rate limits) |
+| `SERVE_CLIENT` | no | `1` = this server also serves `client/dist` (one-domain deploy) |
+
+On start the server prints one status line for each: `[db] connected…`, `[admin] …`, `[mailer] lead e-mails via resend to N recipient(s)` (or why they're disabled). The API key and passwords are never printed.
+
+**client/.env** (public: these values end up in the browser)
+| Var | Notes |
+|---|---|
+| `VITE_API_URL` | API base URL. **Leave empty** when the API is on the same domain (`/api`) |
+| `VITE_SITE_URL` | `https://www.yourdomain.com`: canonical links, OG url, sitemap |
+| `VITE_META_PIXEL_ID` | Meta Pixel. Nothing loads when empty |
+| `VITE_GA_ID` | GA4 `G-…`. Nothing loads when empty |
+
+## Routes
+Site: `/`, `/lp/shop-racks`, `/lp/display-counters`, `/lp/glass-work`, `*` (404)
+Admin: `/admin/login`, `/admin` (dashboard), `/admin/enquiries`, `/admin/projects`, `/admin/settings`
+
+API:
+- Public: `POST /api/enquiries`, `GET /api/settings`, `GET /api/projects`, `GET /api/health`
+- Auth: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- Admin (cookie): `GET /api/admin/stats`, `GET /api/admin/enquiries`, `PATCH|DELETE /api/admin/enquiries/:id`, `GET /api/admin/enquiries/export.csv`, `GET|PUT /api/admin/settings`, `GET|POST /api/admin/projects`, `PUT|DELETE /api/admin/projects/:id`, `PATCH /api/admin/projects/reorder`, `POST /api/admin/projects/bulk` (publish / unpublish / delete), `POST /api/admin/uploads` (one photo, multipart field `image`), `DELETE /api/admin/uploads` (discard an unsaved photo)
+
+## Ads and tracking
+- Links with `utm_*`, `?ref=indiamart` or `?src=…` are remembered for the session and saved with the enquiry. The channel is set automatically (indiamart / meta / whatsapp / other / website).
+- Suggested ad links: `https://yourdomain.com/lp/shop-racks?utm_source=instagram&utm_medium=paid&utm_campaign=racks-<month>`. IndiaMART profile link: `https://yourdomain.com/?ref=indiamart`
+- Events: `PageView`, `Lead` (enquiry sent), `Contact` (WhatsApp or call click), `ViewContent` (first 3D interaction).
+
+## Deploy
+### A. One domain (simplest): Node serves everything
+1. `npm ci && npm run build` (with `VITE_API_URL` empty and `VITE_SITE_URL` set)
+2. In `server/.env`: `NODE_ENV=production`, `SERVE_CLIENT=1`, `TRUST_PROXY=1`, `CLIENT_ORIGIN=https://www.yourdomain.com`, Atlas `MONGODB_URI`, new `JWT_SECRET`
+3. `npm start` on any Node host (VPS with pm2, Render, Railway…). Put HTTPS in front (Nginx/Caddy or the host's TLS).
+4. Admin: set `ADMIN_EMAIL` / `ADMIN_PASSWORD` (created on first start) or run `npm run seed:admin` once on the server. After the first login you can delete `ADMIN_PASSWORD` from the server env.
+
+### B. Static client + separate API
+- Client: deploy `client/dist` to any static host (Netlify, Vercel, Cloudflare Pages, Nginx). Add an SPA fallback (all paths → `index.html`). Set `VITE_API_URL=https://api.yourdomain.com` before building.
+- Server: Node host with `CLIENT_ORIGIN=https://www.yourdomain.com` and `ADMIN_COOKIE_DOMAIN=.yourdomain.com`. Keep both on the same parent domain so the admin cookie works.
+
+### Nginx example (one domain, static files + API proxy)
+```nginx
+server {
+  server_name www.yourdomain.com;
+  root /srv/zentrix/client/dist;
+  location /api/     { proxy_pass http://127.0.0.1:5000; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; client_max_body_size 26m; }
+  location /uploads/ { proxy_pass http://127.0.0.1:5000; }
+  location /assets/  { expires 1y; add_header Cache-Control "public, immutable"; }
+  location /         { try_files $uri /index.html; }
+}
+```
+**Uploads:** `server/uploads/` must be on persistent disk (or set `UPLOAD_DIR`) and backed up with the database.
+**Project photos:** each project has up to 10 photos (first = cover); "Bulk add projects" creates one draft per photo ("Untitled project N", cannot be published until renamed). Photos of any size can be chosen: the browser shrinks each to max 2000 px WebP (~1 MB) and uploads them one by one to `/api/admin/uploads`; the server re-encodes every upload with sharp (auto-rotate, max 2000 px, WebP q82, metadata stripped) and writes a 600 px `-thumb.webp`. Removed photos are deleted from disk when the project is saved or deleted. The server accepts raw files up to 25 MB as a fallback, so any proxy in front must allow at least 26 MB bodies on `/api/admin/uploads`.
+Old single-photo projects keep working (converted on read and on save). `npm run migrate:images -w server` converts them in the database and creates their thumbnails (safe to re-run, deletes nothing).
+
+## Security notes
+helmet (CSP), CORS allowlist, `express-mongo-sanitize`, 100 kb body limit, zod validation, honeypot field, rate limits (enquiries 5 / 15 min / IP, login 10 failed / 15 min), bcrypt cost 12, JWT in an httpOnly cookie, no stack traces in responses, hashed IPs, uploads checked by file signature and re-encoded.
+
+## 3D
+`client/src/three/` is loaded lazily (its own chunk) only when a 3D stage is near the viewport. **The current 3D code is an interim version** written while `reference/index.html` was missing. See `PLAN.md` for the port steps.
+
+## Before going live: check by eye
+- Run Lighthouse (Chrome DevTools → Lighthouse → Mobile) on the built site (`npm run build && npm run preview -w client` with the API running, or the deployed URL). Target 85+ performance.
+- Test on a real phone: walkthrough D-pad, hotspots, full screen.
+- Fill everything in `CLIENT-TODO.md`.

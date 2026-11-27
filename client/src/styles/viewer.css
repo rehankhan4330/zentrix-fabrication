@@ -1,0 +1,249 @@
+/* ---------- 3D stages (heights reserved so nothing shifts when three.js loads) ---------- */
+.viewer {
+  padding: clamp(12px, 2vw, 18px);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.viewer-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px 2px 6px;
+}
+.viewer-tabs::-webkit-scrollbar {
+  display: none;
+}
+.viewer-tabs .btn {
+  flex: none;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(120% 90% at 30% 15%, #ffffff 0%, #eef1f4 45%, #dfe4ea 100%);
+  box-shadow: inset 3px 3px 10px rgba(27, 36, 48, 0.1), inset -3px -3px 8px rgba(255, 255, 255, 0.9);
+}
+.stage-hero {
+  height: clamp(320px, 44vw, 480px);
+}
+.stage-walk {
+  height: clamp(380px, 56vw, 600px);
+}
+.stage.is-blueprint {
+  background-color: #0d3b66;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.stage.is-full {
+  height: 100%;
+  border-radius: 0;
+}
+.stage-canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y; /* vertical page scroll still works; horizontal drag rotates */
+  cursor: grab;
+}
+.stage-walk.is-full .stage-canvas {
+  touch-action: none; /* fullscreen: all drags look around */
+}
+.stage-canvas:active {
+  cursor: grabbing;
+}
+.stage-canvas canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.stage-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: #a9b4bf;
+  background: linear-gradient(rgba(27, 36, 48, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(27, 36, 48, 0.04) 1px, transparent 1px) 0 0 / 24px 24px;
+  pointer-events: none;
+}
+.stage-placeholder .ph-rack {
+  width: 160px;
+  animation: ph-breathe 2.2s ease-in-out infinite;
+}
+.stage-placeholder .ph-start {
+  pointer-events: auto;
+}
+.stage-placeholder.is-fail {
+  pointer-events: auto;
+  color: var(--steel);
+  text-align: center;
+  padding: 24px;
+}
+.stage-placeholder.is-fail p {
+  max-width: 44ch;
+  margin: 0;
+}
+@keyframes ph-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.stage-blueprint {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+}
+.stage-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  z-index: 2;
+  pointer-events: none;
+}
+.is-blueprint .stage-hint {
+  color: #cfe3f5;
+}
+
+.viewer-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.viewer-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.spec-panel {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--plate2);
+  box-shadow: inset 2px 2px 6px rgba(27, 36, 48, 0.08), inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+  display: grid;
+  gap: 4px;
+  font-size: 0.94rem;
+}
+.spec-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 1.2rem;
+  margin-bottom: 4px;
+}
+.spec-row {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+.spec-row dd {
+  margin: 0;
+}
+.finish-switch {
+  display: grid;
+  gap: 8px;
+}
+.dot-row {
+  display: flex;
+  gap: 10px;
+  padding-top: 2px;
+}
+.color-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  background: var(--dot);
+  box-shadow: 3px 4px 8px rgba(27, 36, 48, 0.25), inset -2px -3px 5px rgba(0, 0, 0, 0.25),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  padding: 0;
+}
+.color-dot[aria-pressed='true'] {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .viewer-bottom {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Walkthrough ---------- */
+.walk-card {
+  padding: clamp(12px, 2vw, 18px);
+  display: grid;
+  gap: 12px;
+}
+.walk-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.walk-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+}
+.dpad {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(2, 44px);
+  gap: 6px;
+  touch-action: none;
+}
+.dpad .btn {
+  font-size: 0.95rem;
+  touch-action: none;
+}
+.dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+.dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+.dpad-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+.dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+.hotspots {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding: 2px 2px 6px;
+}
+.hotspots .btn {
+  flex: none;
+}
+.walk-note {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--mute);
+}
