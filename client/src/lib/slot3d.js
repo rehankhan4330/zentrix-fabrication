@@ -3,17 +3,20 @@ import { useCallback, useEffect, useState } from 'react';
 /**
  * Decides when a heavy 3D viewer may run (no three.js import here).
  *
- * - Only ONE viewer is active at a time; starting one disposes the other.
- * - Desktop (>= 900px and hover): a viewer auto-starts when it comes within `near` px of the
- *   viewport, but never takes over from an active viewer that is still on screen. It is fully
- *   disposed when it is more than `far` px away.
- * - Mobile / touch: nothing starts automatically; the visitor taps "Tap to view in 3D".
- * - A viewer started by the visitor (tap / "View in 3D") keeps the slot until it is far away.
+ * - Only ONE viewer (one WebGL context) is active at a time; starting one disposes the other.
+ * - On every device (desktop and mobile) a viewer starts automatically when it comes within `near`
+ *   px of the viewport - no tap needed - but never takes over from an active viewer that is still
+ *   meaningfully on screen. It is fully disposed when it is more than `far` px away.
+ * - A viewer started by a visitor action (e.g. "View in 3D" elsewhere) keeps the slot until it is far away.
  */
 export const isDesktop3D = () =>
   typeof window !== 'undefined' && window.matchMedia('(min-width: 900px) and (hover: hover)').matches;
 
-const slots = new Map(); // id -> { near, visible, auto, setRun }
+// px of a viewer that must be on screen for it to count as "visible" (keeps the slot / wins it)
+const VISIBLE_PX = 120;
+const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
+
+const slots = new Map(); // id -> { near, visible, setRun }
 let active = null;
 let pinned = false;
 let held = null; // viewer that must stay active (full screen), whatever is on screen behind it
@@ -37,13 +40,14 @@ function stopSlot(id) {
   slots.get(id)?.setRun(false);
 }
 
-/** Desktop auto mode: pick a near viewer when the active one is off screen (and not pinned). */
+/** Pick a near viewer when the active one is off screen (and not pinned / held). */
 function resolve() {
   const cur = active && slots.get(active);
-  if (cur && (cur.visible || pinned || held === active)) return;
+  if (cur && (cur.visible || held === active)) return;
+  if (cur && pinned && cur.near) return;
   let pick = null;
   for (const [id, s] of slots) {
-    if (!s.auto || !s.near) continue;
+    if (!s.near) continue;
     if (s.visible) {
       pick = id;
       break;
@@ -72,36 +76,41 @@ export function hold3D(id, on) {
   }
 }
 
-export function use3DSlot(id, ref, { near = 200, far = 1200 } = {}) {
+export function use3DSlot(id, ref, { near = 800, far = 1600 } = {}) {
   const [desktop] = useState(isDesktop3D);
   const [run, setRun] = useState(false);
 
   useEffect(() => {
-    const s = { near: false, visible: false, auto: desktop, setRun };
+    const s = { near: false, visible: false, setRun };
     slots.set(id, s);
     const el = ref.current;
     const observers = [];
     if (el && 'IntersectionObserver' in window) {
-      const watch = (margin, cb) => {
-        const io = new IntersectionObserver(([e]) => cb(e.isIntersecting), { rootMargin: `${margin}px 0px` });
+      const watch = (margin, cb, threshold = 0) => {
+        const io = new IntersectionObserver(([e]) => cb(e), { rootMargin: `${margin}px 0px`, threshold });
         io.observe(el);
         observers.push(io);
       };
-      watch(near, (v) => {
-        s.near = v;
+      watch(near, (e) => {
+        s.near = e.isIntersecting;
         resolve();
       });
-      watch(0, (v) => {
-        s.visible = v;
-        resolve();
-      });
-      watch(far, (v) => {
-        if (!v) {
+      watch(
+        0,
+        (e) => {
+          const h = e.isIntersecting ? e.intersectionRect.height : 0;
+          s.visible = h >= Math.min(VISIBLE_PX, e.boundingClientRect.height * 0.5);
+          resolve();
+        },
+        THRESHOLDS,
+      );
+      watch(far, (e) => {
+        if (!e.isIntersecting) {
           stopSlot(id);
           resolve();
         }
       });
-    } else if (desktop) {
+    } else {
       s.near = true;
       s.visible = true;
       resolve();
@@ -112,9 +121,10 @@ export function use3DSlot(id, ref, { near = 200, far = 1200 } = {}) {
       if (active === id) {
         active = null;
         pinned = false;
+        resolve();
       }
     };
-  }, [id, desktop, near, far, ref]);
+  }, [id, near, far, ref]);
 
   const start = useCallback(() => startSlot(id, true), [id]);
   return { run, desktop, start };

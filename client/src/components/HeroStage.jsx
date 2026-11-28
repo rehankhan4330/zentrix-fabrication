@@ -16,14 +16,14 @@ function whenIdle(fn) {
 }
 
 /**
- * Interactive 3D model viewer (hero). three.js is loaded lazily: on desktop when the stage is near
- * the viewport, on mobile/touch only after "Tap to view in 3D". One 3D viewer at a time (slot3d).
+ * Interactive 3D model viewer (hero). three.js is loaded lazily when the stage is near the
+ * viewport, on desktop and mobile alike (no tap needed). One 3D viewer at a time (slot3d).
  */
 export default function HeroStage() {
   const wrapRef = useRef(null);
   const hostRef = useRef(null);
   const viewerRef = useRef(null);
-  const { run, desktop, start } = use3DSlot('hero', wrapRef, { near: 200 });
+  const { run } = use3DSlot('hero', wrapRef);
   const [status, setStatus] = useState('idle'); // idle | loading | ready | fail
   const st = useViewerState();
 
@@ -49,15 +49,15 @@ export default function HeroStage() {
         if (!disposed) setStatus('fail');
       }
     };
-    // desktop auto-start waits for an idle moment; a tap starts right away
-    const cancelIdle = desktop ? whenIdle(go) : (go(), () => {});
+    // auto-start (every device) waits for an idle moment so it never blocks the first paint
+    const cancelIdle = whenIdle(go);
     return () => {
       disposed = true;
       cancelIdle();
       viewerRef.current?.dispose();
       viewerRef.current = null;
     };
-  }, [run, desktop]);
+  }, [run]);
 
   useEffect(() => {
     viewerRef.current?.apply(st);
@@ -93,7 +93,7 @@ export default function HeroStage() {
           role="img"
           aria-label={`3D model of a ${spec.title.toLowerCase()} in ${finish.label.toLowerCase()}. Drag to rotate.`}
         />
-        {status !== 'ready' && <StagePlaceholder status={status} label={spec.title} onStart={start} desktop={desktop} />}
+        {status !== 'ready' && <StagePlaceholder status={status} label={spec.title} />}
         <button
           type="button"
           className="btn btn-sm stage-blueprint"

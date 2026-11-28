@@ -71,9 +71,6 @@
   width: 160px;
   animation: ph-breathe 2.2s ease-in-out infinite;
 }
-.stage-placeholder .ph-start {
-  pointer-events: auto;
-}
 .stage-placeholder.is-fail {
   pointer-events: auto;
   color: var(--steel);

@@ -21,6 +21,8 @@
 }
 
 :root {
+  /* Light only: the site looks the same whatever the device / browser dark-mode setting. */
+  color-scheme: light only;
   --ink: #f4f6f8; /* page background */
   --plate: #ffffff; /* cards */
   --plate2: #e9edf1; /* sunken / secondary surface */

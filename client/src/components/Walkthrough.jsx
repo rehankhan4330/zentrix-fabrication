@@ -25,7 +25,7 @@ export default function Walkthrough() {
   const cardRef = useRef(null);
   const hostRef = useRef(null);
   const walkRef = useRef(null);
-  const { run, desktop, start } = use3DSlot('walk', sectionRef, { near: 400 });
+  const { run, desktop } = use3DSlot('walk', sectionRef);
   const [status, setStatus] = useState('idle');
   const [shop, setShop] = useState('grocery');
   const shopRef = useRef('grocery');
@@ -150,7 +150,7 @@ export default function Walkthrough() {
                 tabIndex={0}
                 aria-label={`3D walkthrough of a sample ${shop} shop. ${walkthrough.hint}`}
               />
-              {status !== 'ready' && <StagePlaceholder status={status} label="Shop walkthrough" onStart={start} desktop={desktop} />}
+              {status !== 'ready' && <StagePlaceholder status={status} label="Shop walkthrough" />}
             </div>
 
             <div className="walk-tools">

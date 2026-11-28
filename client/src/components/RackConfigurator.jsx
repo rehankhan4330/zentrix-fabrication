@@ -43,7 +43,7 @@ export default function RackConfigurator() {
   const uid = useId();
   const id = (n) => `${uid}-${n}`;
   const settings = useSettings();
-  const { run, desktop, start } = use3DSlot('config', sectionRef, { near: 400 });
+  const { run } = use3DSlot('config', sectionRef);
   const [status, setStatus] = useState('idle'); // idle | loading | ready | fail
   const st = useViewerState(); // finish + powder colour are shared with the other viewers
 
@@ -82,14 +82,14 @@ export default function RackConfigurator() {
         if (!disposed) setStatus('fail');
       }
     };
-    const cancelIdle = desktop ? whenIdle(go) : (go(), () => {});
+    const cancelIdle = whenIdle(go);
     return () => {
       disposed = true;
       cancelIdle();
       viewerRef.current?.dispose();
       viewerRef.current = null;
     };
-  }, [run, desktop]);
+  }, [run]);
 
   useEffect(() => {
     viewerRef.current?.apply(cfg3d);
@@ -159,7 +159,7 @@ export default function RackConfigurator() {
           <div className="viewer clay-card">
             <div className="stage stage-hero">
               <div className="stage-canvas" ref={hostRef} role="img" aria-label={`3D model: ${summary}. Drag to rotate.`} />
-              {status !== 'ready' && <StagePlaceholder status={status} label="Your rack" onStart={start} desktop={desktop} />}
+              {status !== 'ready' && <StagePlaceholder status={status} label="Your rack" />}
               <span className="stage-hint label-mono" aria-hidden="true">
                 Drag to rotate
               </span>

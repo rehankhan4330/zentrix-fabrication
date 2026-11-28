@@ -5,6 +5,8 @@
 }
 
 html {
+  color-scheme: light only;
+  background: #f4f6f8;
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 12px);
 }
@@ -54,6 +56,17 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+/* Explicit light colours for text fields (zero specificity, so component styles still win):
+   form controls never pick up a dark system theme. */
+:where(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']), select, textarea) {
+  background-color: #ffffff;
+  color: #1b2430;
+  color-scheme: light;
+}
+:where(canvas) {
+  color-scheme: light;
 }
 
 :focus-visible {
