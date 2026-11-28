@@ -5,6 +5,11 @@ const env = process.env;
 const isProd = env.NODE_ENV === 'production';
 const isTest = env.NODE_ENV === 'test';
 
+if (isProd && !(env.MONGODB_URI || '').trim()) {
+  // Never fall back to a local / in-memory database in production.
+  throw new Error('MONGODB_URI must be set in production (MongoDB Atlas connection string).');
+}
+
 let jwtSecret = env.JWT_SECRET || '';
 if (!jwtSecret || jwtSecret.length < 32) {
   if (isProd) {

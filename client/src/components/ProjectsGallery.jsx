@@ -10,12 +10,6 @@ const Lightbox = lazy(() => import('./Lightbox.jsx'));
 /** Photos of a project (old single-image projects have only imageUrl). */
 export const projectImages = (p) => (p.images?.length ? p.images : p.imageUrl ? [{ url: p.imageUrl }] : []);
 
-/** thumb (600 px wide) + full (max 2000 px) as a srcset when the sizes are known. */
-export function imageSrcSet(img) {
-  if (!img.width || !img.thumbUrl || img.thumbUrl === img.url) return undefined;
-  return `${assetUrl(img.thumbUrl)} ${Math.min(600, img.width)}w, ${assetUrl(img.url)} ${img.width}w`;
-}
-
 /** "Our work" - rendered ONLY when at least one published project exists. Never shows placeholders. */
 export default function ProjectsGallery() {
   const items = useProjects();
@@ -54,10 +48,9 @@ export default function ProjectsGallery() {
                   }}
                   aria-label={imgs.length > 1 ? `Open ${imgs.length} photos: ${p.title}` : `Open photo: ${p.title}`}
                 >
+                  {/* grid: 600 px thumbnail only; the full size is loaded in the lightbox */}
                   <img
                     src={assetUrl(cover.thumbUrl || cover.url)}
-                    srcSet={imageSrcSet(cover)}
-                    sizes="(max-width: 600px) 100vw, (max-width: 960px) 50vw, 384px"
                     alt={cover.alt || p.title}
                     loading="lazy"
                     decoding="async"

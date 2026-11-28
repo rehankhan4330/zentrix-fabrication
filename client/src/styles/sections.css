@@ -151,7 +151,7 @@
 
 /* ---------- Hero ---------- */
 .hero {
-  padding: clamp(28px, 5vw, 64px) 0 40px;
+  padding: clamp(28px, 5vw, 64px) 0 var(--section-pad);
   background: radial-gradient(1200px 500px at 85% -10%, rgba(255, 106, 31, 0.08), transparent 60%),
     radial-gradient(900px 500px at -10% 30%, rgba(14, 124, 146, 0.06), transparent 60%);
 }
@@ -181,6 +181,9 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 26px;
+}
+.cta-placeholder {
+  visibility: hidden;
 }
 .benefit-list {
   list-style: none;

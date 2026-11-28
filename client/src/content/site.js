@@ -18,6 +18,8 @@ export const brand = {
     'Custom shop racks, display and cash counters, glass work and steel fabrication. Every job is drawn in 3D first, then built in steel and fitted at your shop.',
   /** Brand mark: square crop of the client's own logo file (client/public/zentrix-logo-for-dark-bg.png). */
   mark: '/zentrix-mark.png',
+  /** Same mark as a 102 px WebP for the header/footer (shown at 34 px). */
+  markWebp: '/zentrix-mark.webp',
   /** Full logo lockup supplied by the client (white wordmark, made for dark backgrounds). */
   logo: '/zentrix-logo-for-dark-bg.png',
 };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { telHref, useSettings, waHref } from '../hooks/useSettings.jsx';
+import { telHref, useSettings, useSettingsLoaded, waHref } from '../hooks/useSettings.jsx';
 import { track } from '../lib/track.js';
 import { WhatsAppIcon } from './WhatsAppButton.jsx';
 
@@ -12,6 +12,7 @@ const MQ = '(max-width: 767px)';
  */
 export default function StickyBar() {
   const s = useSettings();
+  const loaded = useSettingsLoaded();
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(MQ).matches);
   const [quoteOnScreen, setQuoteOnScreen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -65,6 +66,17 @@ export default function StickyBar() {
         <a className="btn" href={tel} onClick={() => track('Contact', { method: 'call', placement: 'sticky-bar' })}>
           Call
         </a>
+      )}
+      {!loaded && (
+        // invisible same-size placeholders while the settings load: the Quote button does not jump
+        <>
+          <span className="btn btn-wa cta-placeholder" aria-hidden="true">
+            <WhatsAppIcon size={20} /> WhatsApp
+          </span>
+          <span className="btn cta-placeholder" aria-hidden="true">
+            Call
+          </span>
+        </>
       )}
       <a className="btn btn-primary" href="#quote">
         Quote

@@ -44,8 +44,11 @@ export class HeroViewer {
     this.state = {};
     this.shared = acquireShared();
 
+    // Phones / touch devices: lower pixel ratio and a small shadow map (the ground is shadow-only, so it stays on).
+    const small = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
+    this.small = small;
     const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, host.clientWidth < 600 ? 1.5 : 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.5));
     r.outputEncoding = THREE.sRGBEncoding;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -64,7 +67,7 @@ export class HeroViewer {
     const key = new THREE.DirectionalLight(0xffffff, 1.25);
     key.position.set(-3, 6, 4);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.mapSize.set(small ? 512 : 1024, small ? 512 : 1024);
     key.shadow.camera.left = -3;
     key.shadow.camera.right = 3;
     key.shadow.camera.top = 3;

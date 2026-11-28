@@ -16,15 +16,36 @@ export const EMPTY_SETTINGS = {
 
 const SettingsContext = createContext({ settings: EMPTY_SETTINGS, loaded: false });
 
+// Last known public contact settings, so repeat visits show the call / WhatsApp buttons at once.
+const CACHE_KEY = 'zx_settings_v1';
+function readCache() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    return s && typeof s === 'object' ? s : null;
+  } catch {
+    return null;
+  }
+}
+
 export function SettingsProvider({ children }) {
-  const [value, setValue] = useState({ settings: EMPTY_SETTINGS, loaded: false });
+  const [value, setValue] = useState(() => {
+    const cached = readCache();
+    return cached ? { settings: { ...EMPTY_SETTINGS, ...cached }, loaded: true } : { settings: EMPTY_SETTINGS, loaded: false };
+  });
 
   useEffect(() => {
     const ctrl = new AbortController();
     api('/api/settings', { signal: ctrl.signal })
-      .then((s) => setValue({ settings: { ...EMPTY_SETTINGS, ...s }, loaded: true }))
+      .then((s) => {
+        setValue({ settings: { ...EMPTY_SETTINGS, ...s }, loaded: true });
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(s));
+        } catch {
+          /* private mode: no cache */
+        }
+      })
       .catch((err) => {
-        if (err.name !== 'AbortError') setValue({ settings: EMPTY_SETTINGS, loaded: true });
+        if (err.name !== 'AbortError') setValue((v) => (v.loaded ? v : { settings: EMPTY_SETTINGS, loaded: true }));
       });
     return () => ctrl.abort();
   }, []);
@@ -34,6 +55,11 @@ export function SettingsProvider({ children }) {
 
 export function useSettings() {
   return useContext(SettingsContext).settings;
+}
+
+/** false until the settings request finished (or a cached copy exists). */
+export function useSettingsLoaded() {
+  return useContext(SettingsContext).loaded;
 }
 
 /** Helpers that return '' when the value is missing so callers can hide UI. */

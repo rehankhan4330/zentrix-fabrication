@@ -38,17 +38,13 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
   background-size: 24px 24px;
 }
-.stage.is-full {
-  height: 100%;
-  border-radius: 0;
-}
 .stage-canvas {
   position: absolute;
   inset: 0;
   touch-action: pan-y; /* vertical page scroll still works; horizontal drag rotates */
   cursor: grab;
 }
-.stage-walk.is-full .stage-canvas {
+.walk-card.is-full .stage-canvas {
   touch-action: none; /* fullscreen: all drags look around */
 }
 .stage-canvas:active {
@@ -187,24 +183,57 @@
 }
 .walk-top {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
+  min-width: 0;
+}
+.walk-shops {
+  min-width: 0;
+}
+/* canvas + every control that overlays it (one positioning box) */
+.walk-view {
+  position: relative;
+  min-width: 0;
 }
 .walk-tools {
   position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   gap: 8px;
+}
+/* shutter + view shortcuts: overlay bar at the bottom of the canvas (left of the D-pad) */
+.walk-nav {
+  position: absolute;
+  z-index: 3;
+  left: 12px;
+  right: 176px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 188px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 5px;
+  border-radius: 16px;
+  background: rgba(244, 246, 248, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.walk-nav::-webkit-scrollbar {
+  display: none;
+}
+.walk-nav .btn {
+  flex: none;
 }
 .dpad {
   position: absolute;
   right: 14px;
   bottom: 14px;
-  z-index: 2;
+  z-index: 3;
   display: grid;
   grid-template-columns: repeat(3, 44px);
   grid-template-rows: repeat(2, 44px);
@@ -231,19 +260,156 @@
   grid-column: 3;
   grid-row: 2;
 }
-.hotspots {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  padding: 2px 2px 6px;
-}
-.hotspots .btn {
-  flex: none;
-}
 .walk-note {
   margin: 0;
   font-size: 0.88rem;
   color: var(--mute);
+}
+@media (max-width: 600px) {
+  .walk-nav {
+    left: 8px;
+    bottom: 8px;
+    max-width: calc(100% - 172px);
+  }
+  .dpad {
+    right: 8px;
+    bottom: 8px;
+  }
+}
+
+/* ---------- Walkthrough: full screen (native Fullscreen API or the pseudo fallback) ---------- */
+.walk-card.is-full {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #e9edf1;
+  overflow: hidden;
+}
+/* iPhone Safari and other browsers without element fullscreen */
+.walk-card.is-pseudo {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+body.zx-pseudo-full .sticky-bar,
+body.zx-pseudo-full .wa-float {
+  display: none;
+}
+.walk-card.is-full .walk-view,
+.walk-card.is-full .stage-walk {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.walk-card.is-full .walk-note {
+  display: none;
+}
+/* shop tabs: compact top bar, scrolls sideways on small screens */
+.walk-card.is-full .walk-top {
+  position: absolute;
+  z-index: 4;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  right: calc(150px + env(safe-area-inset-right));
+}
+.walk-card.is-full .walk-shops {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+}
+.walk-card.is-full .walk-shops::-webkit-scrollbar {
+  display: none;
+}
+.walk-card.is-full .walk-shops .btn {
+  flex: none;
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 0.92rem;
+}
+.walk-card.is-full .walk-tools {
+  z-index: 5;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+}
+/* semi-transparent chips so the shop stays visible */
+.walk-card.is-full .btn-chip:not([aria-pressed='true']),
+.walk-card.is-full .walk-tools .btn:not(.walk-fs-btn) {
+  --btn-bg: rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.walk-card.is-full .walk-finish {
+  position: absolute;
+  z-index: 4;
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.walk-card.is-full .walk-finish .dot-row {
+  gap: 6px;
+}
+.walk-card.is-full .walk-finish .color-dot {
+  width: 28px;
+  height: 28px;
+}
+.walk-card.is-full .dpad {
+  left: max(14px, env(safe-area-inset-left));
+  right: auto;
+  bottom: max(14px, env(safe-area-inset-bottom));
+}
+.walk-card.is-full .walk-nav {
+  left: 50%;
+  right: auto;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: calc(100% - 360px);
+}
+.walk-card.is-full .walk-hint {
+  position: absolute;
+  z-index: 3;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  max-width: 260px;
+  margin: 0;
+  text-align: right;
+  color: var(--steel);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+/* auto-hide after a few seconds without input (the exit button stays) */
+.walk-card.is-full .fs-fade {
+  transition: opacity 0.35s var(--ease);
+}
+.walk-card.is-full.is-idle .fs-fade {
+  opacity: 0;
+  pointer-events: none;
+}
+/* phones (portrait): views bar above the D-pad row, full width */
+@media (max-width: 767px) {
+  .walk-card.is-full .walk-nav {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    transform: none;
+    width: auto;
+    max-width: none;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 104px);
+  }
+  .walk-card.is-full .walk-hint {
+    font-size: 10px;
+    max-width: 120px;
+  }
 }

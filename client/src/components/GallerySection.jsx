@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { albums as copy } from '../content/site.js';
 import { assetUrl } from '../lib/api.js';
 import { useGallery } from '../hooks/useGallery.js';
-import { imageSrcSet } from './ProjectsGallery.jsx';
 import Reveal from './Reveal.jsx';
 
 const plural = (n) => `${n} ${n === 1 ? 'photo' : 'photos'}`;
@@ -27,10 +26,9 @@ export default function GallerySection() {
             <li key={a._id}>
               <Link to={`/gallery/${a.slug}`} className="album-card">
                 <span className="album-cover">
+                  {/* 600 px thumbnail only; full size is for the lightbox */}
                   <img
                     src={assetUrl(a.cover.thumbUrl || a.cover.url)}
-                    srcSet={imageSrcSet(a.cover)}
-                    sizes="(max-width: 600px) 100vw, (max-width: 960px) 50vw, 384px"
                     alt={a.cover.caption || ''}
                     loading="lazy"
                     decoding="async"

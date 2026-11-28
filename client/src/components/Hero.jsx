@@ -1,5 +1,5 @@
 import { hero } from '../content/site.js';
-import { telHref, useSettings, waHref } from '../hooks/useSettings.jsx';
+import { telHref, useSettings, useSettingsLoaded, waHref } from '../hooks/useSettings.jsx';
 import { track } from '../lib/track.js';
 import HeroStage from './HeroStage.jsx';
 import { WhatsAppIcon } from './WhatsAppButton.jsx';
@@ -15,6 +15,7 @@ export default function Hero({
   secondary = true,
 }) {
   const s = useSettings();
+  const loaded = useSettingsLoaded();
   const wa = waHref(s.whatsappNumber, 'Hello Zentrix Fabrication, I would like a quote.');
   const tel = telHref(s.phone);
   return (
@@ -62,6 +63,17 @@ export default function Hero({
               <a href={tel} className="btn btn-lg" onClick={() => track('Contact', { method: 'call', placement: 'hero' })}>
                 Call
               </a>
+            )}
+            {!loaded && (
+              // Same-size invisible placeholders while the contact settings load: no layout shift.
+              <>
+                <span className="btn btn-lg btn-wa cta-placeholder" aria-hidden="true">
+                  <WhatsAppIcon size={20} /> WhatsApp
+                </span>
+                <span className="btn btn-lg cta-placeholder" aria-hidden="true">
+                  Call
+                </span>
+              </>
             )}
           </div>
         </div>

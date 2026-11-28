@@ -16,6 +16,7 @@ export const isDesktop3D = () =>
 const slots = new Map(); // id -> { near, visible, auto, setRun }
 let active = null;
 let pinned = false;
+let held = null; // viewer that must stay active (full screen), whatever is on screen behind it
 
 function startSlot(id, manual) {
   const s = slots.get(id);
@@ -30,7 +31,7 @@ function startSlot(id, manual) {
 }
 
 function stopSlot(id) {
-  if (active !== id) return;
+  if (active !== id || held === id) return;
   active = null;
   pinned = false;
   slots.get(id)?.setRun(false);
@@ -39,7 +40,7 @@ function stopSlot(id) {
 /** Desktop auto mode: pick a near viewer when the active one is off screen (and not pinned). */
 function resolve() {
   const cur = active && slots.get(active);
-  if (cur && (cur.visible || pinned)) return;
+  if (cur && (cur.visible || pinned || held === active)) return;
   let pick = null;
   for (const [id, s] of slots) {
     if (!s.auto || !s.near) continue;
@@ -55,6 +56,20 @@ function resolve() {
 /** Ask a viewer to start (e.g. "View in 3D" elsewhere on the page) - counts as a visitor action. */
 export function request3D(id) {
   startSlot(id, true);
+}
+
+/**
+ * Keep a viewer active while it is full screen: in full screen its section is out of the page flow,
+ * so the observers would otherwise hand the slot to another viewer.
+ */
+export function hold3D(id, on) {
+  if (on) {
+    held = id;
+    if (active !== id) startSlot(id, true);
+  } else if (held === id) {
+    held = null;
+    resolve();
+  }
 }
 
 export function use3DSlot(id, ref, { near = 200, far = 1200 } = {}) {

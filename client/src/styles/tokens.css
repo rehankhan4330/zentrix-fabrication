@@ -2,6 +2,24 @@
  * Theme "steel and orange, light".
  * Values from the project brief (section 2). Re-check against reference/index.html when available.
  */
+/*
+ * Metric-matched fallback for Barlow (measured: Barlow is ~94% of Arial's width at 400 and ~91% at
+ * 600/700). Text keeps the same width before and after the web font arrives, so buttons and lines
+ * do not re-wrap (no layout shift). Devices without Arial use the next font in the stack.
+ */
+@font-face {
+  font-family: 'Barlow Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 100 549;
+  size-adjust: 94.3%;
+}
+@font-face {
+  font-family: 'Barlow Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 550 900;
+  size-adjust: 91%;
+}
+
 :root {
   --ink: #f4f6f8; /* page background */
   --plate: #ffffff; /* cards */
@@ -15,7 +33,7 @@
   --glass: #0e7c92;
 
   --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
-  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Barlow', 'Barlow Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-s: 10px;
@@ -35,7 +53,8 @@
   --steel-text: linear-gradient(176deg, #4b5868 0%, #1b2430 38%, #6c7a8a 52%, #1b2430 66%, #33404f 100%);
 
   --header-h: 68px;
-  --section-pad: clamp(44px, 5vw, 64px); /* top and bottom padding of every section */
+  /* top and bottom padding of every section: ~80px between sections on desktop (2 x 36 + line box) */
+  --section-pad: clamp(28px, 3vw, 36px);
   --wrap: 1200px;
   --gutter: clamp(16px, 4vw, 32px);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -44,6 +63,6 @@
 
 @media (max-width: 767px) {
   :root {
-    --section-pad: 44px;
+    --section-pad: 24px; /* ~56px between sections on phones */
   }
 }

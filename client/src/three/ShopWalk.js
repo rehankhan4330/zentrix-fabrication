@@ -44,13 +44,14 @@ export class ShopWalk {
     });
     this.unFinish2 = onFinishChange(() => this.kick());
 
-    const small = host.clientWidth < 600;
+    // Phones / touch devices: no antialias, pixel ratio 1.25, no shadows. Desktop: pixel ratio max 1.5.
+    const small = host.clientWidth < 600 || window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
     const r = new THREE.WebGLRenderer({ antialias: !small, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.25 : 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.5));
     r.outputEncoding = THREE.sRGBEncoding;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 0.74;
-    r.shadowMap.enabled = true;
+    r.shadowMap.enabled = !small;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.domElement.setAttribute('aria-hidden', 'true');
     host.appendChild(r.domElement);
@@ -70,7 +71,7 @@ export class ShopWalk {
     const key = new THREE.DirectionalLight(0xfff4e8, 2.1);
     key.position.set(-5, 9, 6); // top-left
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(1024, 1024);
     Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.02;
@@ -200,8 +201,23 @@ export class ShopWalk {
     this.kick();
   }
 
-  setFullscreen(on) {
+  /**
+   * Fullscreen (native or pseudo). `container` is the fullscreen block: while fullscreen, walking keys
+   * work wherever focus is inside it (e.g. after pressing a shop tab or the shutter button).
+   */
+  setFullscreen(on, container) {
     this.fullscreen = on;
+    if (this.keyTarget) {
+      this.keyTarget.removeEventListener('keydown', this.onKeyDown);
+      this.keyTarget.removeEventListener('keyup', this.onKeyUp);
+      this.keyTarget = null;
+    }
+    if (on && container && container !== this.host) {
+      container.addEventListener('keydown', this.onKeyDown);
+      container.addEventListener('keyup', this.onKeyUp);
+      this.keyTarget = container;
+    }
+    if (!on) this.keys.clear();
     setTimeout(() => this.resize(), 50);
   }
 
@@ -393,6 +409,8 @@ export class ShopWalk {
     this.host.removeEventListener('keyup', this.onKeyUp);
     this.host.removeEventListener('blur', this.onBlur);
     this.host.removeEventListener('wheel', this.onWheel);
+    this.keyTarget?.removeEventListener('keydown', this.onKeyDown);
+    this.keyTarget?.removeEventListener('keyup', this.onKeyUp);
     this.renderer.domElement.removeEventListener('pointerdown', this.onDown);
     window.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);

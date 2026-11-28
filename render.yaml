@@ -1,0 +1,54 @@
+# Render Blueprint: the Express API (server/). The website itself is on Netlify (see netlify.toml),
+# which proxies /api/* and /uploads/* to this service.
+# Values marked sync: false are entered in the Render dashboard (never commit secrets).
+services:
+  - type: web
+    name: zentrix-api
+    runtime: node
+    plan: free
+    region: singapore
+    # repo root: npm workspaces use the root package-lock.json
+    buildCommand: npm ci --omit=dev --workspace=server
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      # Netlify proxy -> Render proxy -> Node: 2 hops, so rate limits see the visitor's real IP.
+      - key: TRUST_PROXY
+        value: "2"
+      - key: MONGODB_URI # Atlas connection string, with the database name, e.g. .../zentrix?retryWrites=true&w=majority
+        sync: false
+      - key: JWT_SECRET # long random string (Render generates one)
+        generateValue: true
+      - key: CLIENT_ORIGIN # the Netlify URL, e.g. https://your-site.netlify.app (no trailing slash)
+        sync: false
+      - key: SITE_URL # same as CLIENT_ORIGIN (used in the gallery sitemap and link previews)
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # Admin login, created on the first start if it does not exist (password min 10 chars).
+      # You can delete ADMIN_PASSWORD after the first successful login.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Lead e-mails (optional). MAIL_TRANSPORT: resend | smtp | none
+      - key: MAIL_TRANSPORT
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: LEAD_NOTIFY_EMAIL
+        sync: false
+      # Only for MAIL_TRANSPORT=smtp: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS (add in the dashboard)

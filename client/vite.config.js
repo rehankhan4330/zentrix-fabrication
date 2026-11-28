@@ -60,10 +60,36 @@ function socialImage(siteUrl) {
   };
 }
 
+/**
+ * Preloads the one heading font (Big Shoulders Display 900, used by the hero headline) so it is
+ * ready before React renders the hero: no font-swap layout shift. Other fonts load normally (swap).
+ */
+function preloadHeadingFont() {
+  return {
+    name: 'zentrix-preload-heading-font',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        const file = Object.keys(ctx.bundle || {}).find((f) => /big-shoulders-display-latin-900-normal[^/]*\.woff2$/.test(f));
+        if (!file) return [];
+        return [{ tag: 'link', attrs: { rel: 'preload', href: `/${file}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head-prepend' }];
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // Netlify sets URL (the site's main address) during builds. Use it when VITE_SITE_URL is not set,
+  // so robots.txt, sitemap.xml, canonical and og:url point to the real site. (Vite reads
+  // process.env after this config runs, so import.meta.env.VITE_SITE_URL gets it too.)
+  if (!env.VITE_SITE_URL && process.env.URL) {
+    env.VITE_SITE_URL = process.env.URL.replace(/\/$/, '');
+    process.env.VITE_SITE_URL = env.VITE_SITE_URL;
+  }
   return {
-    plugins: [react(), seoFiles(env.VITE_SITE_URL, env.VITE_API_URL), socialImage(env.VITE_SITE_URL)],
+    plugins: [react(), seoFiles(env.VITE_SITE_URL, env.VITE_API_URL), socialImage(env.VITE_SITE_URL), preloadHeadingFont()],
     server: {
       port: 5173,
       proxy: {

@@ -38,10 +38,10 @@ export function makeShopkeeper({ shirt = 0x3f6fb0 } = {}) {
   // head group (turns toward camera)
   const head = new THREE.Group();
   head.position.set(0, 1.6, 0);
-  const skull = mesh(new THREE.SphereGeometry(0.115, 24, 18), M.skin, 0, 0, 0);
+  const skull = mesh(new THREE.SphereGeometry(0.115, 20, 14), M.skin, 0, 0, 0);
   skull.scale.set(0.92, 1.06, 0.98);
   head.add(skull);
-  const hair = mesh(new THREE.SphereGeometry(0.12, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), M.hair, 0, 0.02, -0.008);
+  const hair = mesh(new THREE.SphereGeometry(0.12, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), M.hair, 0, 0.02, -0.008);
   hair.scale.set(0.95, 1.02, 1.02);
   head.add(hair);
   // ears
@@ -100,7 +100,7 @@ export function makeMannequin({ color = 0xc44536 } = {}) {
   const { M } = getShared();
   const g = new THREE.Group();
   const cloth = new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
-  g.add(mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.03, 24), M.steel, 0, 0.015, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.03, 16), M.steel, 0, 0.015, 0));
   g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 8), M.chrome, 0, 0.47, 0));
   g.add(mesh(RB(0.36, 0.5, 0.2, 0.09), cloth, 0, 1.15, 0));
   g.add(mesh(RB(0.3, 0.22, 0.18, 0.08), cloth, 0, 0.84, 0));

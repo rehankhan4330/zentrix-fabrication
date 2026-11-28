@@ -34,7 +34,8 @@ function useLocalBusiness() {
   if (SITE_URL) data.url = SITE_URL;
   if (s.phone) data.telephone = s.phone;
   if (s.email) data.email = s.email;
-  if (s.area) data.address = { '@type': 'PostalAddress', streetAddress: s.area, addressCountry: 'IN' };
+  // s.area is the service area (Mumbai, Thane, Bhiwandi and Kalyan), not a street address: it is
+  // covered by areaServed above. TODO(client): add a PostalAddress only when a real address is given.
   const sameAs = [s.instagram, s.facebook, s.indiamartUrl].filter(Boolean);
   if (sameAs.length) data.sameAs = sameAs;
   return data;

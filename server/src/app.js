@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import compression from 'compression';
 import mongoSanitize from 'express-mongo-sanitize';
 import { config } from './config.js';
 import { publicRouter } from './routes/public.js';
@@ -25,8 +26,8 @@ export function createApp() {
         useDefaults: true,
         directives: {
           'script-src': ["'self'", 'https://connect.facebook.net', 'https://www.googletagmanager.com'],
-          'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-          'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          'style-src': ["'self'", "'unsafe-inline'"],
+          'font-src': ["'self'", 'data:'], // fonts are self-hosted (Fontsource)
           'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https://www.facebook.com', 'https://*.google-analytics.com', 'https://*.googletagmanager.com'],
           'connect-src': [
             "'self'",
@@ -56,6 +57,8 @@ export function createApp() {
     })
   );
 
+  // gzip for JSON and (one-domain deploy) the client files. Netlify / Render compress their own responses too.
+  app.use(compression());
   if (!config.isTest) app.use(morgan(config.isProd ? 'combined' : 'dev'));
 
   app.use(express.json({ limit: '100kb' }));
@@ -80,10 +83,12 @@ export function createApp() {
 
   // Optional one-domain deploy: serve the built React app from this server.
   if (config.serveClient && fs.existsSync(path.join(CLIENT_DIST, 'index.html'))) {
+    // Hashed build files: cache for a year (must come before the general static handler).
+    app.use('/assets', express.static(path.join(CLIENT_DIST, 'assets'), { maxAge: '1y', immutable: true, index: false }));
     app.use(express.static(CLIENT_DIST, { index: false, maxAge: '1h' }));
-    app.use('/assets', express.static(path.join(CLIENT_DIST, 'assets'), { maxAge: '1y', immutable: true }));
     app.get('/gallery/:slug', galleryPageHtml); // album title + cover in the HTML for link previews
-    app.get('*', (_req, res) => res.sendFile(path.join(CLIENT_DIST, 'index.html')));
+    // index.html: always revalidate so a new deploy is picked up at once.
+    app.get('*', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(CLIENT_DIST, 'index.html')));
   }
 
   app.use(notFound);

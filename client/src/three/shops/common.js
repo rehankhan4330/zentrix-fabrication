@@ -176,10 +176,11 @@ export function plant(x, z, s = 1) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.scale.setScalar(s);
-  g.add(mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.32, 18), M.pot, 0, 0.16, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.32, 16), M.pot, 0, 0.16, 0));
+  const leafGeo = new THREE.SphereGeometry(0.13, 10, 8); // one geometry shared by all leaves
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2;
-    const leaf = mesh(new THREE.SphereGeometry(0.13, 10, 8), M.green, Math.cos(a) * 0.1, 0.48 + (i % 3) * 0.1, Math.sin(a) * 0.1);
+    const leaf = mesh(leafGeo, M.green, Math.cos(a) * 0.1, 0.48 + (i % 3) * 0.1, Math.sin(a) * 0.1);
     leaf.scale.set(1, 1.3, 0.6);
     g.add(leaf);
   }
@@ -193,8 +194,9 @@ export function crate(x, z, rotY = 0, color = 0xd08a3c) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
   g.add(mesh(RB(0.5, 0.28, 0.34, 0.02), mat, 0, 0.14, 0));
   const { M } = getShared();
+  const fruitGeo = new THREE.SphereGeometry(0.06, 10, 8); // shared by the 6 fruits
   for (let i = 0; i < 6; i++) {
-    const f = mesh(new THREE.SphereGeometry(0.06, 10, 8), i % 2 ? M.orange : M.green, -0.18 + (i % 3) * 0.17, 0.31, -0.07 + Math.floor(i / 3) * 0.14);
+    const f = mesh(fruitGeo, i % 2 ? M.orange : M.green, -0.18 + (i % 3) * 0.17, 0.31, -0.07 + Math.floor(i / 3) * 0.14);
     g.add(f);
   }
   return g;
@@ -225,7 +227,7 @@ export function counterProps(kind = 'grocery') {
   g.add(mesh(RB(0.26, 0.14, 0.02, 0.008), M.eye, 0.35, 0.18, -0.1).rotateX(-0.3));
   if (kind === 'grocery') {
     g.add(mesh(RB(0.28, 0.05, 0.24, 0.01), M.white, -0.35, 0.025, 0));
-    g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.012, 24), M.chrome, -0.35, 0.06, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.012, 16), M.chrome, -0.35, 0.06, 0));
   } else if (kind === 'medical') {
     for (let i = 0; i < 3; i++) g.add(mesh(RB(0.08, 0.12, 0.05, 0.01), M.white, -0.3 + i * 0.1, 0.06, 0.05));
   } else if (kind === 'mobile') {

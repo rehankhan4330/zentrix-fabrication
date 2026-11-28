@@ -7,7 +7,7 @@ import { useGallery } from '../hooks/useGallery.js';
 export function Logo() {
   return (
     <span className="logo">
-      <img className="logo-mark" src={brand.mark} alt="Zentrix Fabrication logo" width="34" height="34" decoding="async" />
+      <img className="logo-mark" src={brand.markWebp} alt="Zentrix Fabrication logo" width="34" height="34" decoding="async" />
       <span className="logo-text" aria-hidden="true">
         <span className="logo-name">Zentrix</span>
         <span className="logo-sub">Fabrication</span>

@@ -1,4 +1,4 @@
-**Fill phone and WhatsApp in Admin > Settings. Until then the site shows no call or WhatsApp buttons.**
+**Set: phone, WhatsApp, e-mail (zentrixfabrication@gmail.com) and service area (Mumbai, Thane, Bhiwandi and Kalyan). Still open: street address and working hours (hidden until given), Instagram / Facebook / IndiaMART links. Before going live: fix `CLOUDINARY_API_SECRET` and run `npm run migrate:cloudinary -w server` (see DEPLOY.md).**
 
 # CLIENT-TODO — facts only the business owner can give
 

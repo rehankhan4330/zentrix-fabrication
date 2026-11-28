@@ -85,6 +85,9 @@ API:
 - Events: `PageView`, `Lead` (enquiry sent), `Contact` (WhatsApp or call click), `ViewContent` (first 3D interaction).
 
 ## Deploy
+**Planned setup (Render API + Netlify site + Atlas + Cloudinary): follow [DEPLOY.md](DEPLOY.md)** (`render.yaml` and `netlify.toml` are ready; Netlify proxies `/api` to Render so the admin cookie works).
+
+Other options:
 ### A. One domain (simplest): Node serves everything
 1. `npm ci && npm run build` (with `VITE_API_URL` empty and `VITE_SITE_URL` set)
 2. In `server/.env`: `NODE_ENV=production`, `SERVE_CLIENT=1`, `TRUST_PROXY=1`, `CLIENT_ORIGIN=https://www.yourdomain.com`, Atlas `MONGODB_URI`, new `JWT_SECRET`
