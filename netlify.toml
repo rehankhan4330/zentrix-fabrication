@@ -2,8 +2,8 @@
 # Netlify (/api/* and /uploads/*), so the browser only talks to the netlify.app origin and the
 # httpOnly SameSite=Lax admin cookie works (no cross-site cookies, no CORS in the browser).
 #
-# >>> Replace RENDER_API_URL (2 places below) with your Render service URL, e.g.
-#     https://zentrix-api.onrender.com   (no trailing slash)
+# Render service URL (used in the 2 proxy rules below, no trailing slash):
+#     https://zentrix-fabrication.onrender.com
 
 [build]
   # Repo root: npm workspaces need the root package-lock.json. Netlify runs `npm install` first.
@@ -23,13 +23,13 @@
 # and uploaded one per request (~1 MB each).
 [[redirects]]
   from = "/api/*"
-  to = "RENDER_API_URL/api/:splat"
+  to = "https://zentrix-fabrication.onrender.com/api/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/uploads/*"
-  to = "RENDER_API_URL/uploads/:splat"
+  to = "https://zentrix-fabrication.onrender.com/uploads/:splat"
   status = 200
   force = true
 
