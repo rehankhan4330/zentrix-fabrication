@@ -148,16 +148,22 @@ export default function RackConfigurator() {
     <section id="design" className="section section-design" ref={sectionRef} aria-labelledby="design-title">
       <div className="wrap">
         <Reveal className="section-head">
-          <p className="kicker label-mono">{configurator.kicker}</p>
+          {configurator.kicker && <p className="kicker label-mono">{configurator.kicker}</p>}
           <h2 id="design-title" className="section-title steel-text">
             {configurator.title}
           </h2>
-          <p className="lead">{configurator.lead}</p>
         </Reveal>
 
         <div className="config-grid">
-          <div className="viewer clay-card">
-            <div className="stage stage-hero">
+          <div className="viewer clay-card config-viewer">
+            <div className="chip-row cfg-shops" role="group" aria-label="Shop type">
+              {configurator.shops.map((s) => (
+                <button key={s.id} type="button" className="btn btn-chip" aria-pressed={shop === s.id} onClick={() => pickShop(s)}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="stage stage-hero stage-config">
               <div className="stage-canvas" ref={hostRef} role="img" aria-label={`3D model: ${summary}. Drag to rotate.`} />
               {status !== 'ready' && <StagePlaceholder status={status} label="Your rack" />}
               <span className="stage-hint label-mono" aria-hidden="true">
@@ -167,17 +173,6 @@ export default function RackConfigurator() {
           </div>
 
           <div className="config-panel clay-card">
-            <fieldset className="cfg-group">
-              <legend className="label-mono">Shop type</legend>
-              <div className="chip-row">
-                {configurator.shops.map((s) => (
-                  <button key={s.id} type="button" className="btn btn-chip btn-xs" aria-pressed={shop === s.id} onClick={() => pickShop(s)}>
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
             <div className="cfg-group">
               <label className="cfg-label" htmlFor={id('len')}>
                 <span className="label-mono">Length</span>

@@ -86,14 +86,20 @@ export default function HeroStage() {
         ))}
       </div>
 
-      <div className={`stage stage-hero ${st.blueprint ? 'is-blueprint' : ''}`}>
-        <div
-          className="stage-canvas"
-          ref={hostRef}
-          role="img"
-          aria-label={`3D model of a ${spec.title.toLowerCase()} in ${finish.label.toLowerCase()}. Drag to rotate.`}
-        />
-        {status !== 'ready' && <StagePlaceholder status={status} label={spec.title} />}
+      {/* stage + its Blueprint toggle: overlaid on desktop, below the canvas on phones */}
+      <div className="stage-wrap">
+        <div className={`stage stage-hero ${st.blueprint ? 'is-blueprint' : ''}`}>
+          <div
+            className="stage-canvas"
+            ref={hostRef}
+            role="img"
+            aria-label={`3D model of a ${spec.title.toLowerCase()} in ${finish.label.toLowerCase()}. Drag to rotate.`}
+          />
+          {status !== 'ready' && <StagePlaceholder status={status} label={spec.title} />}
+          <span className="stage-hint label-mono" aria-hidden="true">
+            Drag to rotate
+          </span>
+        </div>
         <button
           type="button"
           className="btn btn-sm stage-blueprint"
@@ -102,9 +108,6 @@ export default function HeroStage() {
         >
           Blueprint
         </button>
-        <span className="stage-hint label-mono" aria-hidden="true">
-          Drag to rotate
-        </span>
       </div>
 
       {st.model === 'grill' && (

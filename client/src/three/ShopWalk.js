@@ -6,7 +6,7 @@
  *
  * INTERIM implementation (reference/index.html was not available). Public API used by React:
  *   new ShopWalk(host, { onState, onInteract })
- *   .setShop(id) .toggleShutter() .goTo(spot) .setMove(key, on) .nudge(key) .zoom(dir)
+ *   .setShop(id) .toggleShutter() .goTo(spot) .setMove(key, on) .setAnalog(f, s) .nudge(key) .zoom(dir)
  *   .setFullscreen(bool) .dispose()
  */
 import * as THREE from 'three';
@@ -91,6 +91,7 @@ export class ShopWalk {
     this.pitch = -0.04;
     this.keys = new Set();
     this.moves = new Set();
+    this.analog = { f: 0, s: 0 }; // on-screen joystick: forward / strafe, each -1..1
     this.shutterOpen = 0;
     this.shutterTarget = 0;
     this.glide = null;
@@ -188,7 +189,18 @@ export class ShopWalk {
     this.kick();
   }
 
-  /** Single step (keyboard activation of a D-pad button). */
+  /** Analog walk from the on-screen joystick: f = forward (+) / back (-), s = right (+) / left (-), length <= 1. */
+  setAnalog(f, s) {
+    const was = this.analog.f || this.analog.s;
+    this.analog = { f, s };
+    if ((f || s) && !was) {
+      this.glide = null;
+      this.onInteract();
+    }
+    this.kick();
+  }
+
+  /** Single step (keyboard activation of a walk control). */
   nudge(key) {
     this.moves.add(key);
     this.kick();
@@ -358,18 +370,26 @@ export class ShopWalk {
 
     // walking
     const act = new Set([...this.keys, ...this.moves]);
-    if (act.size) {
+    const analog = this.analog.f || this.analog.s;
+    if (act.size || analog) {
       let f = 0;
       let s = 0;
       if (act.has('forward')) f += 1;
       if (act.has('back')) f -= 1;
       if (act.has('strafeL')) s -= 1;
       if (act.has('strafeR')) s += 1;
-      if (f || s) {
+      const kl = Math.hypot(f, s);
+      if (kl) {
+        f /= kl;
+        s /= kl;
+      }
+      f += this.analog.f;
+      s += this.analog.s;
+      const len = Math.hypot(f, s);
+      if (len > 0.001) {
         const sin = Math.sin(this.yaw);
         const cos = Math.cos(this.yaw);
-        const len = Math.hypot(f, s) || 1;
-        const v = (SPEED * dt) / len;
+        const v = (SPEED * dt * Math.min(1, len)) / len; // analog speed, never faster than full speed
         this.tryMove((-sin * f + cos * s) * v, (-cos * f - sin * s) * v);
         this.onState({ spot: '' });
       }
@@ -383,7 +403,7 @@ export class ShopWalk {
       this.lastActive = this.time;
     }
 
-    const bob = act.has('forward') || act.has('back') ? Math.sin(this.time * 9) * 0.012 : 0;
+    const bob = act.has('forward') || act.has('back') || Math.abs(this.analog.f) > 0.2 ?Math.sin(this.time * 9) * 0.012 : 0;
     this.camera.position.set(this.pos.x, EYE + (this.reduce ? 0 : bob), this.pos.y);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
 

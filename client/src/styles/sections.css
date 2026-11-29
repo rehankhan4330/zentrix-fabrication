@@ -247,7 +247,7 @@
 
 .service-card,
 .material-card {
-  padding: 26px 24px 24px;
+  padding: 20px 18px 18px;
   display: flex;
   flex-direction: column;
 }
@@ -255,19 +255,41 @@
 .material-card p {
   color: var(--mute);
 }
+/* icon, title and "View in 3D" on one row */
+.service-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+.service-head .card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.05;
+}
 .service-icon {
+  flex: none;
   color: var(--weld);
-  margin-bottom: 16px;
-  padding: 10px;
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
+  padding: 6px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   background: var(--steel-grad);
   box-shadow: var(--btn-shadow);
 }
 .card-cta {
-  margin-top: auto;
-  align-self: flex-start;
+  flex: none;
+  margin-left: auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.service-card .tick-list {
+  margin-bottom: 0;
 }
 
 /* ---------- Process ---------- */
@@ -1100,6 +1122,135 @@ fieldset.field {
 @media (max-width: 900px) {
   .config-grid {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 767px) {
+  .section-head {
+    margin-bottom: 12px;
+  }
+  .section-head .section-title {
+    margin-bottom: 6px;
+  }
+  .section-head .lead {
+    font-size: 0.95rem;
+  }
+  .service-card,
+  .material-card {
+    padding: 12px 12px 14px;
+  }
+  .config-panel {
+    padding: 12px;
+    gap: 10px;
+  }
+  .cfg-group {
+    gap: 6px;
+  }
+  .cfg-group legend {
+    margin-bottom: 6px;
+  }
+  .range {
+    min-height: 28px;
+  }
+  /* hero CTAs: one row of four, same 40px height, short labels with a small icon */
+  .cta-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .cta-row .btn {
+    min-width: 0;
+    min-height: 40px;
+    padding: 4px 6px;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+  .cta-row .btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .cta-row .cta-long {
+    display: none;
+  }
+  .cta-row .cta-short {
+    display: inline;
+  }
+  .cta-row .cta-ico {
+    display: block;
+  }
+
+  /* hero: as little as possible above the 3D, so the whole rack shows on the first screen */
+  .hero {
+    padding: 8px 0 var(--section-pad);
+  }
+  .hero-grid {
+    gap: 12px;
+  }
+  .hero .kicker {
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+  .hero-title {
+    font-size: clamp(1.45rem, 7.3vw, 2.2rem);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .hero-line {
+    white-space: nowrap;
+  }
+  .hero .lead {
+    font-size: 13.5px;
+    line-height: 1.4;
+    margin: 0;
+  }
+  .benefit-list {
+    margin-top: 8px;
+    gap: 4px;
+    font-size: 14px;
+  }
+
+  /* "What we build": tighter cards and gaps */
+  .card-grid {
+    gap: 12px;
+  }
+  .service-head {
+    margin-bottom: 8px;
+  }
+  .service-card p {
+    font-size: 15px;
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .service-card .tick-list {
+    gap: 3px;
+    font-size: 15px;
+  }
+  .finishes-line {
+    font-size: 14px;
+  }
+
+  /* "Design your rack": the 3D (with its shop tabs) stays on screen while the options scroll */
+  .config-grid {
+    gap: 10px;
+  }
+}
+.cta-short,
+.cta-ico {
+  display: none;
+}
+@media (max-width: 600px) {
+  .cfg-summary {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 0.94rem;
+    line-height: 1.45;
   }
 }
 

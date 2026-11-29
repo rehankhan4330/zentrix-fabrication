@@ -49,7 +49,9 @@ export const hero = {
   headline: ['Shop racks and counters,', 'made to fit your shop.'],
   lead: 'Steel and glass for medical, kirana, mobile and garment shops. Drawn in 3D first, fitted at your shop.',
   primaryCta: 'Get a free quote',
+  primaryCtaShort: 'Free quote',
   secondaryCta: 'Walk inside a shop',
+  secondaryCtaShort: 'Walk inside',
 };
 
 /** Models available in the 3D hero viewer. */
@@ -106,10 +108,9 @@ export const viewerSpecs = {
 
 
 export const walkthrough = {
-  kicker: 'Walk inside a shop',
   title: 'Walk inside a shop',
   lead: 'Open the shutter and walk around a sample shop fitted with racks and counters, or tap the spots below.',
-  hint: 'Drag to look. W A S D or the arrow buttons to walk.',
+  hint: 'Drag to look. W A S D, the arrow keys or the joystick to walk.',
   shops: [
     { id: 'grocery', label: 'Grocery' },
     { id: 'medical', label: 'Medical' },
@@ -127,7 +128,6 @@ export const walkthrough = {
 };
 
 export const services = {
-  kicker: 'What we build',
   title: 'What we build',
   finishes: 'Finishes: stainless steel, aluminium, powder-coated steel, mild steel, galvanised (GI). Toughened glass.',
   items: [
@@ -163,7 +163,6 @@ export const services = {
 };
 
 export const process = {
-  kicker: 'How it gets made',
   title: 'How it gets made',
   steps: [
     { title: 'Tell us about your shop', text: 'Send an enquiry or a WhatsApp message.' },
@@ -198,7 +197,6 @@ export const quote = {
 
 /** "Design your rack" configurator. No prices or estimates. */
 export const configurator = {
-  kicker: 'Design your rack',
   title: 'Design your rack',
   lead: 'Choose the size and finish. We will confirm the measurements at your shop.',
   /** id -> label, summary name, default shelves, enquiry shopType */
@@ -216,7 +214,6 @@ export const configurator = {
 };
 
 export const gallery = {
-  kicker: 'Our work',
   title: 'Our work',
 };
 

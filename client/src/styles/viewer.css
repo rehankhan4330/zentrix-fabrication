@@ -87,6 +87,28 @@
   }
 }
 
+.stage-wrap {
+  position: relative;
+  min-width: 0;
+}
+/* phones in portrait: fixed portrait canvas (renderer follows the box via ResizeObserver) */
+@media (max-width: 767px) and (orientation: portrait) {
+  .stage-hero,
+  .stage-walk {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--viewer-ratio);
+  }
+}
+/* phones in landscape: keep the wide box but never taller than the screen */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
+  .stage-hero,
+  .stage-walk {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: calc(100svh - 24px);
+  }
+}
 .stage-blueprint {
   position: absolute;
   top: 12px;
@@ -170,6 +192,65 @@
   .viewer-bottom {
     grid-template-columns: 1fr;
   }
+  /* model tabs wrap inside the card instead of running off-screen */
+  .viewer-tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding: 2px 0 4px;
+  }
+  .viewer-tabs .btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 0.92rem;
+  }
+  /* spec text: compact plain block, no card / table */
+  .spec-panel {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    gap: 2px;
+    font-size: 0.94rem;
+    line-height: 1.45;
+  }
+  .spec-title {
+    font-size: 1rem;
+    margin-bottom: 2px;
+  }
+  .spec-row {
+    display: block;
+  }
+  .spec-row dt,
+  .spec-row dd {
+    display: inline;
+  }
+  .spec-row dt::after {
+    content: ':';
+  }
+  .spec-row dd {
+    margin-left: 6px;
+    color: var(--mute);
+  }
+  /* every chip in the 3D blocks: wraps, stays inside the screen, 40px touch target */
+  .viewer .chip-row,
+  .walk-card .chip-row,
+  .config-panel .chip-row {
+    max-width: 100%;
+  }
+  .dot-row {
+    flex-wrap: wrap;
+  }
+}
+/* touch targets in the 3D blocks: 40px on phones (portrait and landscape) */
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
+  .viewer .btn-xs,
+  .walk-card .btn-xs,
+  .walk-shops .btn,
+  .config-panel .btn-xs,
+  main .btn-xs {
+    min-height: 40px;
+  }
 }
 
 /* ---------- Walkthrough ---------- */
@@ -200,18 +281,17 @@
   display: flex;
   gap: 8px;
 }
-/* shutter + view shortcuts: overlay bar at the bottom of the canvas (left of the D-pad) */
+/* shutter + view shortcuts (desktop): overlay bar at the bottom of the canvas */
 .walk-nav {
   position: absolute;
   z-index: 3;
   left: 12px;
-  right: 176px;
   bottom: 12px;
   display: flex;
   align-items: center;
   gap: 6px;
   width: max-content;
-  max-width: calc(100% - 188px);
+  max-width: calc(100% - 24px);
   overflow-x: auto;
   scrollbar-width: none;
   padding: 5px;
@@ -226,51 +306,161 @@
 .walk-nav .btn {
   flex: none;
 }
-.dpad {
+/* virtual thumbstick: bottom-left inside the canvas, touch screens only (keyboard on desktop) */
+.joystick {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
   z-index: 3;
-  display: grid;
-  grid-template-columns: repeat(3, 44px);
-  grid-template-rows: repeat(2, 44px);
-  gap: 6px;
-  touch-action: none;
+  left: 12px;
+  bottom: 12px;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  display: none;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.55), rgba(214, 221, 228, 0.55));
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: inset 2px 3px 8px rgba(27, 36, 48, 0.18), 0 4px 12px rgba(27, 36, 48, 0.12);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  touch-action: none; /* only the stick blocks scrolling */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.dpad .btn {
-  font-size: 0.95rem;
-  touch-action: none;
+.joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--steel-grad);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: var(--btn-shadow);
+  transition: transform 0.18s var(--ease);
+  pointer-events: none;
 }
-.dpad-up {
-  grid-column: 2;
-  grid-row: 1;
+.joystick.is-active .joystick-knob {
+  transition: none;
+  --btn-bg: var(--orange-grad);
+  background: var(--orange-grad);
 }
-.dpad-left {
-  grid-column: 1;
-  grid-row: 2;
+@media (any-pointer: coarse) {
+  .joystick {
+    display: grid;
+  }
 }
-.dpad-down {
-  grid-column: 2;
-  grid-row: 2;
-}
-.dpad-right {
-  grid-column: 3;
-  grid-row: 2;
+.walk-card.is-full .joystick {
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
 }
 .walk-note {
   margin: 0;
   font-size: 0.88rem;
   color: var(--mute);
 }
-@media (max-width: 600px) {
-  .walk-nav {
-    left: 8px;
-    bottom: 8px;
-    max-width: calc(100% - 172px);
+/* phones (portrait and landscape): only the joystick sits on the canvas. Shutter, views and full
+   screen go below it in one even grid (2 rows in portrait, 1 row in landscape); zoom is for full screen. */
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
+  .walk-card:not(.is-full) .walk-view {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(40px, auto);
+    gap: 6px;
   }
-  .dpad {
-    right: 8px;
-    bottom: 8px;
+  .walk-card:not(.is-full) .stage-walk {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+  }
+  .walk-card:not(.is-full) .walk-nav,
+  .walk-card:not(.is-full) .walk-tools {
+    display: contents;
+  }
+  .walk-card:not(.is-full) .walk-shutter {
+    grid-column: span 2;
+  }
+  .walk-card:not(.is-full) .walk-tools .btn:not(.walk-fs-btn) {
+    display: none;
+  }
+  .walk-card:not(.is-full) .walk-fs-btn {
+    order: 1;
+  }
+  .walk-card:not(.is-full) .walk-view .btn {
+    width: auto;
+    min-width: 0;
+    min-height: 40px;
+    padding: 4px 6px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .walk-note {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
+  .walk-card:not(.is-full) .walk-view {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .walk-card:not(.is-full) .walk-shutter {
+    grid-column: auto;
+  }
+}
+@media (max-width: 767px) {
+  .walk-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 40px;
+    gap: 8px;
+    overflow: visible;
+  }
+  .walk-nav .btn {
+    min-width: 0;
+    min-height: 40px;
+    padding: 4px 6px;
+    white-space: nowrap;
+  }
+  /* shop tabs: one line above the canvas (scrolls sideways only if a screen is narrower still) */
+  .walk-shops {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    width: 100%;
+  }
+  .walk-shops::-webkit-scrollbar {
+    display: none;
+  }
+  .walk-card .walk-shops .btn {
+    flex: 1 0 auto;
+    min-height: 40px;
+    padding: 6px 8px;
+  }
+  /* small, light labels on every chip of the 3D blocks */
+  .viewer .btn-chip,
+  .walk-card .btn-chip,
+  .walk-card .walk-shutter,
+  .config-panel .btn-chip,
+  .stage-blueprint {
+    font-size: 0.8rem;
+    font-weight: 400;
+    font-style: normal;
+  }
+  .viewer .btn-chip,
+  .config-panel .btn-chip {
+    padding: 6px 10px;
+  }
+  .viewer .label-mono,
+  .walk-card .label-mono,
+  .config-panel .label-mono {
+    font-weight: 400;
+  }
+  .viewer {
+    gap: 10px;
+  }
+  .spec-title {
+    font-size: 1.25rem;
+  }
+  .spec-panel {
+    font-size: 0.875rem;
   }
 }
 
@@ -363,11 +553,6 @@ body.zx-pseudo-full .wa-float {
   width: 28px;
   height: 28px;
 }
-.walk-card.is-full .dpad {
-  left: max(14px, env(safe-area-inset-left));
-  right: auto;
-  bottom: max(14px, env(safe-area-inset-bottom));
-}
 .walk-card.is-full .walk-nav {
   left: 50%;
   right: auto;
@@ -395,7 +580,14 @@ body.zx-pseudo-full .wa-float {
   opacity: 0;
   pointer-events: none;
 }
-/* phones (portrait): views bar above the D-pad row, full width */
+/* touch screens in full screen: the views bar sits right of the joystick */
+@media (any-pointer: coarse) and (min-width: 768px) {
+  .walk-card.is-full .walk-nav {
+    left: calc(max(14px, env(safe-area-inset-left)) + 116px);
+    transform: none;
+    max-width: calc(100% - 270px);
+  }
+}
 @media (max-width: 767px) {
   .walk-card.is-full .walk-nav {
     left: max(10px, env(safe-area-inset-left));
@@ -403,10 +595,233 @@ body.zx-pseudo-full .wa-float {
     transform: none;
     width: auto;
     max-width: none;
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 104px);
   }
   .walk-card.is-full .walk-hint {
     font-size: 10px;
     max-width: 120px;
+  }
+}
+/* phones in portrait, full screen: shop tabs + shutter/views above the canvas, D-pad, zoom and
+   finish below it; the canvas keeps its own ratio and shrinks if the screen is short. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .walk-card.is-full {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .walk-card.is-full .walk-top {
+    position: static;
+    flex: none;
+  }
+  .walk-card.is-full .walk-shops {
+    padding: 2px;
+  }
+  .walk-card.is-full .walk-shops .btn {
+    min-height: 40px;
+  }
+  .walk-card.is-full .walk-view {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: 'stage stage' 'nav nav' 'tools finish' 'hint hint';
+    align-items: center;
+    gap: 8px;
+  }
+  .walk-card.is-full .stage-walk {
+    grid-area: stage;
+    position: relative;
+    inset: auto;
+    align-self: center;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    aspect-ratio: var(--viewer-ratio);
+    border-radius: 18px;
+  }
+  .walk-card.is-full .walk-nav {
+    grid-area: nav;
+    position: static;
+    width: auto;
+    max-width: none;
+    transform: none;
+    padding: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .walk-card.is-full .walk-tools {
+    grid-area: tools;
+    position: static;
+    justify-self: start;
+  }
+  .walk-card.is-full .walk-finish {
+    grid-area: finish;
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .walk-card.is-full .walk-finish .btn {
+    min-height: 40px;
+  }
+  .walk-card.is-full .walk-hint {
+    grid-area: hint;
+    position: static;
+    max-width: none;
+    text-align: center;
+  }
+}
+
+/* ---------- Phones: compact 3D blocks (hero viewer + "Design your rack") ---------- */
+/* configurator shop type: tabs above the canvas, like the walkthrough shop tabs */
+.cfg-shops {
+  flex-wrap: nowrap;
+}
+.cfg-shops .btn {
+  flex: 1 0 auto;
+}
+@media (max-width: 767px) {
+  /* model tabs + shop type tabs: one line, small light labels */
+  .viewer-tabs,
+  .cfg-shops {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 0;
+  }
+  .cfg-shops::-webkit-scrollbar {
+    display: none;
+  }
+  .viewer .viewer-tabs .btn,
+  .viewer .cfg-shops .btn {
+    flex: 1 0 auto;
+    min-height: 40px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .viewer {
+    padding: 10px;
+    gap: 8px;
+  }
+  .stage {
+    border-radius: 14px;
+  }
+  /* Blueprint toggle: overlay in the canvas corner (the only hero button on the 3D) */
+  .stage-blueprint {
+    top: 8px;
+    right: 8px;
+    min-height: 40px;
+    padding: 4px 10px;
+  }
+  .stage-hint {
+    left: 10px;
+    bottom: 8px;
+    font-size: 10px;
+  }
+  /* spec text is long: desktop only */
+  .viewer-bottom .spec-panel {
+    display: none;
+  }
+  /* finish chips: label + four chips on one row */
+  .finish-switch {
+    gap: 6px;
+  }
+  /* the chips explain themselves: label kept for screen readers only */
+  .finish-switch > .label-mono {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .finish-switch .chip-row,
+  .config-panel .chip-row,
+  .viewer-row .chip-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .finish-switch .chip-row .btn,
+  .config-panel .chip-row .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 4px 5px;
+    font-size: 11.5px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .finish-switch .dot-row {
+    justify-content: flex-end;
+  }
+  .viewer-row {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .viewer-row .chip-row {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .viewer-row .chip-row .btn {
+    flex: none;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .color-dot {
+    width: 30px;
+    height: 30px;
+  }
+}
+/* phones in portrait: the canvas stays on screen (below the header) while the options under it are used */
+@media (max-width: 767px) and (orientation: portrait) {
+  .viewer .stage-wrap {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 4;
+  }
+  .config-grid > .config-viewer {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 4;
+  }
+  .stage-config {
+    aspect-ratio: 1 / 1;
+  }
+}
+/* short phones (e.g. 360 x 740): a square hero canvas so the whole rack clears the contact bar */
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 800px) {
+  .stage-wrap .stage-hero {
+    aspect-ratio: 1 / 1;
+  }
+}
+/* phones in landscape: canvas fills the card width (Blueprint stays in its corner), finishes on one row */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
+  .stage-wrap .stage-hero {
+    width: 100%;
+    aspect-ratio: auto;
+    height: calc(100svh - var(--header-h) - 24px);
+  }
+  .viewer-bottom {
+    grid-template-columns: 1fr;
+  }
+  .viewer-bottom .spec-panel {
+    display: none;
+  }
+  .finish-switch {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .finish-switch .chip-row {
+    flex-wrap: nowrap;
+  }
+  .finish-switch .dot-row {
+    grid-column: 1 / -1;
   }
 }

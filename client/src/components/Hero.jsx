@@ -4,6 +4,20 @@ import { track } from '../lib/track.js';
 import HeroStage from './HeroStage.jsx';
 import { WhatsAppIcon } from './WhatsAppButton.jsx';
 
+const ICON_QUOTE = 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7';
+const ICON_WALK = 'M4 21V4h16v17M8 21V8h8v13M12 14v2';
+const ICON_CALL =
+  'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z';
+
+/** Small line icon shown on the left of the hero buttons on phones. */
+function CtaIcon({ d }) {
+  return (
+    <svg className="cta-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /**
  * @param {{ headline?: string[], lead?: string, kicker?: string, benefits?: string[], secondary?: boolean }} props
  */
@@ -41,11 +55,15 @@ export default function Hero({
           )}
           <div className="cta-row">
             <a href="#quote" className="btn btn-primary btn-lg pulse">
-              {hero.primaryCta}
+              <CtaIcon d={ICON_QUOTE} />
+              <span className="cta-long">{hero.primaryCta}</span>
+              <span className="cta-short">{hero.primaryCtaShort}</span>
             </a>
             {secondary && (
               <a href="#walk" className="btn btn-lg">
-                {hero.secondaryCta}
+                <CtaIcon d={ICON_WALK} />
+                <span className="cta-long">{hero.secondaryCta}</span>
+                <span className="cta-short">{hero.secondaryCtaShort}</span>
               </a>
             )}
             {wa && (
@@ -61,6 +79,7 @@ export default function Hero({
             )}
             {tel && (
               <a href={tel} className="btn btn-lg" onClick={() => track('Contact', { method: 'call', placement: 'hero' })}>
+                <CtaIcon d={ICON_CALL} />
                 Call
               </a>
             )}
@@ -71,6 +90,7 @@ export default function Hero({
                   <WhatsAppIcon size={20} /> WhatsApp
                 </span>
                 <span className="btn btn-lg cta-placeholder" aria-hidden="true">
+                  <CtaIcon d={ICON_CALL} />
                   Call
                 </span>
               </>

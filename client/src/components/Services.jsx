@@ -14,7 +14,7 @@ export default function Services() {
     <section id="services" className="section" aria-labelledby="services-title">
       <div className="wrap">
         <Reveal className="section-head">
-          <p className="kicker label-mono">{services.kicker}</p>
+          {services.kicker && <p className="kicker label-mono">{services.kicker}</p>}
           <h2 id="services-title" className="section-title steel-text">
             {services.title}
           </h2>
@@ -22,19 +22,21 @@ export default function Services() {
         <div className="card-grid card-grid-4">
           {services.items.map((s, i) => (
             <Reveal as="article" key={s.id} className="clay-card service-card" delay={i * 80}>
-              <svg className="service-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
-                <path d={ICONS[s.model]} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
-              </svg>
-              <h3 className="card-title">{s.title}</h3>
+              <div className="service-head">
+                <svg className="service-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+                  <path d={ICONS[s.model]} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
+                </svg>
+                <h3 className="card-title">{s.title}</h3>
+                <button type="button" className="btn btn-xs card-cta" onClick={() => showModel(s.model)}>
+                  View in 3D
+                </button>
+              </div>
               <p>{s.text}</p>
               <ul className="tick-list">
                 {s.points.map((p) => (
                   <li key={p}>{p}</li>
                 ))}
               </ul>
-              <button type="button" className="btn btn-sm card-cta" onClick={() => showModel(s.model)}>
-                View in 3D
-              </button>
             </Reveal>
           ))}
         </div>

@@ -6,7 +6,7 @@ export default function Process() {
     <section id="process" className="section" aria-labelledby="process-title">
       <div className="wrap">
         <Reveal className="section-head">
-          <p className="kicker label-mono">{process.kicker}</p>
+          {process.kicker && <p className="kicker label-mono">{process.kicker}</p>}
           <h2 id="process-title" className="section-title steel-text">
             {process.title}
           </h2>

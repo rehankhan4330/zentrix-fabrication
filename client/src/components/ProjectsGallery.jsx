@@ -27,7 +27,7 @@ export default function ProjectsGallery() {
     <section id="work" className="section" aria-labelledby="work-title">
       <div className="wrap">
         <Reveal className="section-head">
-          <p className="kicker label-mono">{gallery.kicker}</p>
+          {gallery.kicker && <p className="kicker label-mono">{gallery.kicker}</p>}
           <h2 id="work-title" className="section-title steel-text">
             {gallery.title}
           </h2>

@@ -8,12 +8,72 @@ import { useFullscreen, useIdle } from '../hooks/useFullscreen.js';
 import Reveal from './Reveal.jsx';
 import StagePlaceholder from './StagePlaceholder.jsx';
 
-const DPAD = [
-  { key: 'forward', label: 'Walk forward', icon: '▲', cls: 'up' },
-  { key: 'strafeL', label: 'Step left', icon: '◀', cls: 'left' },
-  { key: 'strafeR', label: 'Step right', icon: '▶', cls: 'right' },
-  { key: 'back', label: 'Walk back', icon: '▼', cls: 'down' },
-];
+const DEAD_ZONE = 0.15; // share of the joystick radius that does nothing
+
+/**
+ * Virtual thumbstick (touch screens only; hidden on mouse-only devices by CSS). Up / down walks
+ * forward / back, left / right side-steps; speed grows with the distance from the centre.
+ * Only the stick blocks page scrolling (touch-action: none); the knob springs back on release.
+ */
+function Joystick({ onMove }) {
+  const baseRef = useRef(null);
+  const knobRef = useRef(null);
+  const drag = useRef(null); // { id, cx, cy, r }
+
+  const setKnob = (x, y) => {
+    if (knobRef.current) knobRef.current.style.transform = `translate(${x}px, ${y}px)`;
+  };
+  const update = (e) => {
+    const d = drag.current;
+    let dx = e.clientX - d.cx;
+    let dy = e.clientY - d.cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > d.r) {
+      dx = (dx / dist) * d.r;
+      dy = (dy / dist) * d.r;
+    }
+    setKnob(dx, dy);
+    const m = Math.min(1, dist / d.r);
+    if (m < DEAD_ZONE) return onMove(0, 0);
+    const k = (m - DEAD_ZONE) / (1 - DEAD_ZONE) / (Math.hypot(dx, dy) || 1);
+    onMove(-dy * k, dx * k); // forward = up on screen, strafe right = right
+  };
+  const end = (e) => {
+    if (!drag.current || drag.current.id !== e.pointerId) return;
+    drag.current = null;
+    baseRef.current?.classList.remove('is-active');
+    setKnob(0, 0);
+    onMove(0, 0);
+  };
+
+  return (
+    <div
+      ref={baseRef}
+      className="joystick"
+      role="img"
+      aria-label="Walk joystick: push up to walk forward, sideways to step left or right"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const b = baseRef.current.getBoundingClientRect();
+        drag.current = { id: e.pointerId, cx: b.left + b.width / 2, cy: b.top + b.height / 2, r: b.width / 2 - 8 };
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* capture not possible: the drag still works while the finger stays on the stick */
+        }
+        baseRef.current.classList.add('is-active');
+        update(e);
+      }}
+      onPointerMove={(e) => drag.current?.id === e.pointerId && update(e)}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
+    >
+      <span ref={knobRef} className="joystick-knob" aria-hidden="true" />
+    </div>
+  );
+}
 
 /**
  * Walk-in shop viewer. The whole card (shop tabs + canvas + every control) is the fullscreen
@@ -93,20 +153,6 @@ export default function Walkthrough() {
     shopRef.current = id;
     w()?.setShop(id);
   };
-  const hold = (key) => ({
-    onPointerDown: (e) => {
-      try {
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-      } catch {
-        /* capture not possible: holding still works */
-      }
-      w()?.setMove(key, true);
-    },
-    onPointerUp: () => w()?.setMove(key, false),
-    onPointerCancel: () => w()?.setMove(key, false),
-    onPointerLeave: () => w()?.setMove(key, false),
-    onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && w()?.nudge(key),
-  });
 
   const cls = ['walk-card', 'clay-card', fs.full && 'is-full', fs.mode === 'pseudo' && 'is-pseudo', idle && 'is-idle'].filter(Boolean).join(' ');
 
@@ -114,13 +160,10 @@ export default function Walkthrough() {
     <section id="walk" className="section section-walk" ref={sectionRef} aria-labelledby="walk-title">
       <div className="wrap">
         <Reveal className="section-head">
-          <p className="kicker label-mono">{walkthrough.kicker}</p>
+          {walkthrough.kicker && <p className="kicker label-mono">{walkthrough.kicker}</p>}
           <h2 id="walk-title" className="section-title steel-text">
             {walkthrough.title}
           </h2>
-          <p className="lead">
-            {walkthrough.lead} {walkthrough.hint}
-          </p>
         </Reveal>
 
         <div className="walk-holder" style={fs.full && holdH ? { minHeight: holdH } : undefined}>
@@ -151,6 +194,7 @@ export default function Walkthrough() {
                 aria-label={`3D walkthrough of a sample ${shop} shop. ${walkthrough.hint}`}
               />
               {status !== 'ready' && <StagePlaceholder status={status} label="Shop walkthrough" />}
+              {status === 'ready' && <Joystick onMove={(f, s) => w()?.setAnalog(f, s)} />}
             </div>
 
             <div className="walk-tools">
@@ -190,14 +234,6 @@ export default function Walkthrough() {
               ))}
             </div>
 
-            <div className="dpad fs-fade" role="group" aria-label="Walk controls">
-              {DPAD.map((d) => (
-                <button key={d.key} type="button" className={`btn btn-icon dpad-${d.cls}`} aria-label={d.label} {...hold(d.key)}>
-                  <span aria-hidden="true">{d.icon}</span>
-                </button>
-              ))}
-            </div>
-
             {fs.full && (
               <>
                 <div className="walk-finish fs-fade" role="group" aria-label="Metal finish">
@@ -230,7 +266,7 @@ export default function Walkthrough() {
                   )}
                 </div>
                 <p className="walk-hint label-mono fs-fade" aria-hidden="true">
-                  {desktop ? 'Drag to look · W A S D to walk · Esc to exit' : 'Drag to look'}
+                  {desktop ? 'Drag to look · W A S D to walk · Esc to exit' : 'Drag to look · joystick to walk'}
                 </p>
               </>
             )}
