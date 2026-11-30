@@ -1,4 +1,8 @@
-const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const RAW_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+// Development: a local API address (e.g. http://localhost:5000) is reached through the Vite dev proxy
+// (relative /api). A direct cross-origin call only passes the server's CORS check when the page runs on
+// exactly the allowed port, and Vite moves to 5174, 5175 ... whenever 5173 is busy.
+const BASE = import.meta.env.DEV && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(RAW_BASE) ? '' : RAW_BASE;
 
 export class ApiError extends Error {
   constructor(status, message, fields) {

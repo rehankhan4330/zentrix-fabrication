@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { walkthrough } from '../content/site.js';
-import { FINISHES, FINISH_ORDER, POWDER_COLORS } from '../three/finishes.js';
+import { FINISH_ORDER, POWDER_COLORS, STEEL_FINISH_ORDER, finishOf } from '../three/finishes.js';
 import { hold3D, use3DSlot } from '../lib/slot3d.js';
 import { useViewerState, viewerStore } from '../lib/viewerStore.js';
 import { trackOnce } from '../lib/track.js';
@@ -191,7 +191,7 @@ export default function Walkthrough() {
                 ref={hostRef}
                 role="img"
                 tabIndex={0}
-                aria-label={`3D walkthrough of a sample ${shop} shop. ${walkthrough.hint}`}
+                aria-label={`3D walkthrough of a sample ${shop === 'steel' ? 'steel works yard' : `${shop} shop`}. ${walkthrough.hint}`}
               />
               {status !== 'ready' && <StagePlaceholder status={status} label="Shop walkthrough" />}
               {status === 'ready' && <Joystick onMove={(f, s) => w()?.setAnalog(f, s)} />}
@@ -229,26 +229,26 @@ export default function Walkthrough() {
               </button>
               {walkthrough.hotspots.map((h) => (
                 <button key={h.id} type="button" className="btn btn-chip btn-xs" aria-pressed={spot === h.id} onClick={() => w()?.goTo(h.id)}>
-                  {h.label}
+                  {(shop === 'steel' && walkthrough.steelSpots[h.id]) || h.label}
                 </button>
               ))}
             </div>
 
             {fs.full && (
               <>
-                <div className="walk-finish fs-fade" role="group" aria-label="Metal finish">
-                  {FINISH_ORDER.map((k) => (
+                <div className="walk-finish fs-fade" role="group" aria-label={shop === 'steel' ? 'Stainless steel finish' : 'Metal finish'}>
+                  {(shop === 'steel' ? STEEL_FINISH_ORDER : FINISH_ORDER).map((k) => (
                     <button
                       key={k}
                       type="button"
                       className="btn btn-chip btn-xs"
-                      aria-pressed={fin.finish === k}
-                      onClick={() => viewerStore.set({ finish: k })}
+                      aria-pressed={(shop === 'steel' ? fin.steelFinish : fin.finish) === k}
+                      onClick={() => viewerStore.set(shop === 'steel' ? { steelFinish: k } : { finish: k })}
                     >
-                      {FINISHES[k].short}
+                      {finishOf(k).short}
                     </button>
                   ))}
-                  {fin.finish === 'powder' && (
+                  {shop !== 'steel' && fin.finish === 'powder' && (
                     <div className="dot-row" role="group" aria-label="Powder coat colour">
                       {Object.entries(POWDER_COLORS).map(([name, hex]) => (
                         <button

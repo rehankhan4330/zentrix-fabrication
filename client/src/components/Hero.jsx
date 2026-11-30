@@ -2,6 +2,7 @@ import { hero } from '../content/site.js';
 import { telHref, useSettings, useSettingsLoaded, waHref } from '../hooks/useSettings.jsx';
 import { track } from '../lib/track.js';
 import HeroStage from './HeroStage.jsx';
+import ShowcaseStrip from './ShowcaseStrip.jsx';
 import { WhatsAppIcon } from './WhatsAppButton.jsx';
 
 const ICON_QUOTE = 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7';
@@ -27,6 +28,7 @@ export default function Hero({
   lead = hero.lead,
   benefits,
   secondary = true,
+  showcase = false,
 }) {
   const s = useSettings();
   const loaded = useSettingsLoaded();
@@ -96,6 +98,7 @@ export default function Hero({
               </>
             )}
           </div>
+          {showcase && <ShowcaseStrip />}
         </div>
         <HeroStage />
       </div>

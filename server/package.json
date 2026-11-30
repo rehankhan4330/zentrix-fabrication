@@ -11,7 +11,8 @@
     "seed:admin": "node src/scripts/seedAdmin.js",
     "set:contact": "node src/scripts/setContact.js",
     "migrate:images": "node src/scripts/migrateProjectImages.js",
-    "migrate:cloudinary": "node src/scripts/migrateToCloudinary.js"
+    "migrate:cloudinary": "node src/scripts/migrateToCloudinary.js",
+    "seed:steel": "node src/scripts/seedSteelAlbums.js"
   },
   "engines": {
     "node": ">=20"

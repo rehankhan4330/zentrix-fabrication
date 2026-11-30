@@ -36,10 +36,10 @@ export class ShopWalk {
     this.onInteract = onInteract || (() => {});
     this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.shared = acquireShared();
-    const st = viewerStore.get();
-    applyFinish(st.finish, st.powder);
-    this.unFinish = viewerStore.subscribe((s) => {
-      if (s.finish !== this.shared.finish.key || s.powder !== this.shared.finish.powder) applyFinish(s.finish, s.powder);
+    this.shopReq = 'grocery';
+    this.syncFinish();
+    this.unFinish = viewerStore.subscribe(() => {
+      this.syncFinish();
       this.kick();
     });
     this.unFinish2 = onFinishChange(() => this.kick());
@@ -117,13 +117,36 @@ export class ShopWalk {
     this.kick();
   }
 
+  /** Shop scenes use the shop finish; the Steel scene its stainless-only finish. */
+  syncFinish() {
+    const s = viewerStore.get();
+    const key = this.shopReq === 'steel' ? s.steelFinish : s.finish;
+    if (key !== this.shared.finish.key || s.powder !== this.shared.finish.powder) applyFinish(key, s.powder);
+  }
+
   /* ---------- shops ---------- */
   setShop(id) {
+    this.shopReq = id;
+    this.syncFinish();
+    if (id === 'steel') {
+      // "Steel works" scene and its builders load on demand (own chunk); the old scene stays until it is ready
+      import('./shops/steel.js')
+        .then(({ buildSteel }) => {
+          if (this.disposed || this.shopReq !== id) return;
+          this.useShop(buildSteel());
+        })
+        .catch((err) => console.warn('[3D] steel scene could not load:', err?.message));
+      return;
+    }
+    this.useShop((SHOPS[id] || buildGrocery)());
+  }
+
+  useShop(shop) {
     if (this.shop) {
       this.scene.remove(this.shop.group);
       disposeTree(this.shop.group);
     }
-    this.shop = (SHOPS[id] || buildGrocery)();
+    this.shop = shop;
     this.scene.add(this.shop.group);
     this.shutterOpen = 0;
     this.shutterTarget = 0;

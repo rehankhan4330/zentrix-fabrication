@@ -55,6 +55,24 @@
   height: 100% !important;
 }
 
+/* hero poster: pre-rendered first frame, crossfades into the live canvas (no empty or jumping stage) */
+.stage-poster {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease), visibility 0.45s;
+}
+.stage-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stage-poster.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .stage-placeholder {
   position: absolute;
   inset: 0;
@@ -267,6 +285,53 @@
 }
 .walk-shops {
   min-width: 0;
+}
+/* shop tabs: small, light labels (all sizes) */
+.walk-shops .btn {
+  font-weight: 500;
+}
+/* hero model tabs: full labels, short ones (Rack, Grill, Glass, Steel) on narrow phones so five fit one row */
+.viewer-tabs .tab-short {
+  display: none;
+}
+/* desktop: the five model tabs fit the hero viewer card without sideways scrolling */
+@media (min-width: 768px) {
+  .hero .viewer-tabs {
+    gap: 6px;
+  }
+  .hero .viewer-tabs .btn {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+}
+@media (max-width: 480px), (min-width: 901px) and (max-width: 1180px) {
+  .viewer-tabs .tab-long {
+    display: none;
+  }
+  .viewer-tabs .tab-short {
+    display: inline;
+  }
+}
+/* five shop tabs (with Steel) on one row on phones */
+@media (max-width: 480px) {
+  main .walk-card .walk-shops {
+    gap: 4px;
+  }
+  main .walk-card .walk-shops .btn,
+  main .walk-card.is-full .walk-shops .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 4px 5px;
+    font-size: 12px;
+  }
+}
+/* very narrow phones (360px): the four model / shop tabs still fit on one line */
+@media (max-width: 380px) {
+  main .viewer .viewer-tabs .btn,
+  main .viewer .cfg-shops .btn {
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
 }
 /* canvas + every control that overlays it (one positioning box) */
 .walk-view {

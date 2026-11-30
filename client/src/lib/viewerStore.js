@@ -8,8 +8,10 @@ import { request3D } from './slot3d.js';
 let state = {
   model: 'rack',
   grill: 'straight',
+  steel: 'railing', // steel object shown when model = 'steel'
   blueprint: false,
-  finish: 'stainless',
+  finish: 'stainless', // shop items (racks, counters, glass work, grills)
+  steelFinish: 'ssMirror', // steel works items: stainless finishes only (STEEL_FINISH_ORDER)
   powder: 'Black',
 };
 const listeners = new Set();
@@ -37,9 +39,9 @@ export function scrollToId(id) {
   el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
-/** Switch the hero viewer to a model, start it (also on mobile) and bring it into view. */
-export function showModel(model) {
-  viewerStore.set({ model, blueprint: false });
+/** Switch the hero viewer to a model (and steel object), start it (also on mobile) and bring it into view. */
+export function showModel(model, extra) {
+  viewerStore.set({ model, blueprint: false, ...extra });
   request3D('hero');
   scrollToId('viewer');
 }

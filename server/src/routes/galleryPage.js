@@ -36,11 +36,16 @@ export async function galleryPageHtml(req, res, next) {
       `<meta property="og:image" content="${img}" data-rh="true" />`,
       `<meta name="twitter:card" content="summary_large_image" data-rh="true" />`,
       `<meta name="twitter:image" content="${img}" data-rh="true" />`,
+      `<meta name="twitter:title" content="${title}" data-rh="true" />`,
+      `<meta name="twitter:description" content="${desc}" data-rh="true" />`,
+      `<link rel="canonical" href="${esc(url)}" data-rh="true" />`,
     ].join('\n    ');
     const html = template
       .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
       .replace(/<meta\s+name="description"[^>]*>/, `<meta name="description" content="${desc}" data-rh="true" />`)
-      .replace(/<meta\s+(property="og:image"|name="twitter:image")[^>]*>\s*/g, '')
+      // the home page's static Open Graph / Twitter / canonical tags are replaced by the album's own
+      .replace(/<meta\s+(property="og:[^"]*"|name="twitter:[^"]*")[^>]*>\s*/g, '')
+      .replace(/<link\s+rel="canonical"[^>]*>\s*/g, '')
       .replace('</head>', `    ${tags}\n  </head>`);
     res.set('Cache-Control', 'no-cache').type('html').send(html);
   } catch (err) {

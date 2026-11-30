@@ -1101,7 +1101,7 @@ fieldset.field {
 }
 .range {
   width: 100%;
-  min-height: 32px;
+  min-height: 40px; /* touch target */
   accent-color: var(--accent);
   cursor: pointer;
 }
@@ -1148,22 +1148,20 @@ fieldset.field {
   .cfg-group legend {
     margin-bottom: 6px;
   }
-  .range {
-    min-height: 28px;
-  }
-  /* hero CTAs: one row of four, same 40px height, short labels with a small icon */
+  /* hero CTAs: one row of four, same 40px height, short labels with a small icon.
+     Columns never shrink below their label (no clipping at 360px); spare width is shared out. */
   .cta-row {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: auto;
-    gap: 6px;
+    gap: 4px;
     margin-top: 12px;
   }
   .cta-row .btn {
-    min-width: 0;
+    min-width: max-content;
     min-height: 40px;
-    padding: 4px 6px;
-    gap: 4px;
+    padding: 4px 5px;
+    gap: 3px;
     font-size: 12px;
     font-weight: 500;
     letter-spacing: 0;
@@ -1288,5 +1286,127 @@ body.has-sticky-bar {
   /* the sticky bar carries WhatsApp on mobile */
   .wa-float {
     display: none;
+  }
+}
+
+/* ---------- Hero: "Our work at a glance" photo strip (home only) ---------- */
+.showcase {
+  margin-top: 18px;
+  min-width: 0;
+}
+.showcase-title {
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: var(--mute);
+}
+.showcase-row {
+  list-style: none;
+  margin: 0;
+  padding: 2px 2px 6px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.showcase-row > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.showcase-tile {
+  position: relative;
+  display: block;
+  width: 147px;
+  height: 110px; /* fixed box: no layout shift while photos load */
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--plate2);
+  box-shadow: 0 4px 12px rgba(27, 36, 48, 0.12);
+}
+.showcase-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.showcase-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 8px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(16, 22, 30, 0.72));
+}
+@media (max-width: 767px) {
+  .showcase {
+    margin-top: 8px;
+  }
+  .showcase-title {
+    margin-bottom: 4px;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .showcase-row {
+    gap: 8px;
+    padding-bottom: 2px;
+  }
+  .showcase-tile {
+    width: 128px;
+    height: 96px;
+  }
+}
+
+/* ---------- "What we build": Shop setups + Steel works blocks ---------- */
+.services-block-title {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.finishes-line + .services-block-title {
+  margin-top: 28px;
+}
+/* tick list + 3D model picture side by side: the card grows as little as possible */
+.service-media {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.service-media .tick-list {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.card-model {
+  flex: none;
+  display: block;
+  width: clamp(104px, 44%, 172px);
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+}
+@media (max-width: 420px) {
+  .service-media {
+    gap: 6px;
+  }
+  .card-model {
+    width: 34%;
+  }
+}
+.steel-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--weld-ink);
+}
+@media (max-width: 767px) {
+  .finishes-line + .services-block-title {
+    margin-top: 20px;
   }
 }

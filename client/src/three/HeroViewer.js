@@ -13,7 +13,7 @@ import { buildCounter } from './builders/counter.js';
 import { buildGrill } from './builders/grill.js';
 import { buildGlass } from './builders/glass.js';
 
-const FRAMING = {
+export const FRAMING = {
   rack: { target: [0, 1.0, 0], dist: 4.3, swing: false },
   counter: { target: [0, 0.5, 0], dist: 4.1, swing: false },
   grill: { target: [0, 1.15, 0], dist: 3.6, swing: true },
@@ -36,7 +36,13 @@ const easeOutBack = (t) => {
 };
 
 export class HeroViewer {
-  constructor(host, { onInteract } = {}) {
+  /**
+   * @param {{ onInteract?: Function, assembleFirst?: boolean }} opts  assembleFirst: false shows the first
+   *   model complete at once (it replaces a poster image of the same model, so nothing jumps).
+   */
+  constructor(host, { onInteract, assembleFirst = true } = {}) {
+    this.assembleFirst = assembleFirst;
+    this.modelCount = 0;
     if (!webglAvailable()) throw new Error('WebGL not available');
     this.host = host;
     this.onInteract = onInteract;
@@ -86,6 +92,9 @@ export class HeroViewer {
 
     this.pivot = new THREE.Group();
     scene.add(this.pivot);
+    // no model yet (steel objects load asynchronously): nothing to assemble until one arrives
+    this.parts = [];
+    this.assembleT = 99;
     this.edges = null;
     this.edgeCache = new Map();
 
@@ -118,19 +127,40 @@ export class HeroViewer {
   apply(s) {
     const prev = this.state;
     this.state = { ...s };
-    if (s.finish !== prev.finish || s.powder !== prev.powder) applyFinish(s.finish, s.powder);
-    if (s.model !== prev.model || (s.model === 'grill' && s.grill !== prev.grill)) this.setModel(s.model, s.grill);
+    // steel works objects use their own stainless finish; shop models the shop finish
+    const fin = (x) => (x.model === 'steel' ? x.steelFinish : x.finish);
+    if (fin(s) !== fin(prev) || s.powder !== prev.powder) applyFinish(fin(s), s.powder);
+    if (
+      s.model !== prev.model ||
+      (s.model === 'grill' && s.grill !== prev.grill) ||
+      (s.model === 'steel' && s.steel !== prev.steel)
+    ) {
+      this.setModel(s.model, s.grill, s.steel);
+    }
     if (s.blueprint !== prev.blueprint) this.setBlueprint(s.blueprint);
     this.start();
   }
 
-  setModel(key, grill) {
+  setModel(key, grill, steel) {
+    const tok = (this.modelTok = (this.modelTok || 0) + 1);
+    if (key === 'steel') {
+      // steel objects are their own chunk, loaded the first time one is opened
+      import('./builders/steel.js')
+        .then(({ buildSteelItem, STEEL_FRAMING }) => {
+          if (this.disposed || tok !== this.modelTok) return;
+          this.useModel(buildSteelItem(steel), STEEL_FRAMING[steel] || STEEL_FRAMING.railing);
+          this.start();
+        })
+        .catch((err) => console.warn('[3D] steel model could not load:', err?.message));
+      return;
+    }
     const build = { rack: buildRack, counter: buildCounter, grill: () => buildGrill(grill), glass: buildGlass }[key] || buildRack;
-    this.useModel(build(), FRAMING[key] || FRAMING.rack);
+    this.useModel(build(), FRAMING[key] || FRAMING.rack, this.modelCount > 0 || this.assembleFirst);
   }
 
   /** Replaces the shown model (old one fully disposed). Also used by ConfiguratorViewer. */
   useModel(group, frame, animate = true) {
+    this.modelCount += 1;
     if (this.model) {
       this.pivot.remove(this.model);
       disposeTree(this.model);

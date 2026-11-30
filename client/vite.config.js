@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
-import { brand } from './src/content/site.js';
+import { clientFacts } from './src/content/site.js';
 
 const PUBLIC_ROUTES = [
   '/',
@@ -48,14 +48,27 @@ function seoFiles(siteUrl, apiUrl) {
  * data-rh: react-helmet replaces these in the browser with the page's own tags (no duplicates).
  */
 function socialImage(siteUrl) {
-  const img = `${(siteUrl || '').replace(/\/$/, '')}${brand.logo}`;
+  const base = (siteUrl || '').replace(/\/$/, '');
+  // 1200 x 630 sharing image rendered from the 3D models (npm run cards:snap); TODO(client) image wins when set
+  const img = `${base}${clientFacts.ogImage || '/og-image.jpg'}`;
   return {
     name: 'zentrix-social-image',
     transformIndexHtml() {
-      return [
+      const tags = [
         { tag: 'meta', attrs: { property: 'og:image', content: img, 'data-rh': 'true' }, injectTo: 'head' },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' }, injectTo: 'head' },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'twitter:image', content: img, 'data-rh': 'true' }, injectTo: 'head' },
       ];
+      // canonical + og:url of the home page for crawlers that do not run JavaScript (react-helmet replaces
+      // them per page in the browser). Only with a known site address.
+      if (base) {
+        tags.push(
+          { tag: 'link', attrs: { rel: 'canonical', href: `${base}/`, 'data-rh': 'true' }, injectTo: 'head' },
+          { tag: 'meta', attrs: { property: 'og:url', content: `${base}/`, 'data-rh': 'true' }, injectTo: 'head' }
+        );
+      }
+      return tags;
     },
   };
 }

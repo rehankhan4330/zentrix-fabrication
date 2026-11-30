@@ -19,6 +19,12 @@ const JOB_LABELS = {
   'window-grills': 'Window grills',
   'steel-fabrication': 'Steel fabrication',
   other: 'Other',
+  'staircase-railing': 'Staircase railing',
+  'glass-railing': 'Glass railing',
+  'cylinder-trolley': 'Gas cylinder trolley',
+  'ss-table': 'SS table or frame',
+  'food-cart': 'SS food cart',
+  'other-steel': 'Other steel work',
 };
 
 const FIELDS = [

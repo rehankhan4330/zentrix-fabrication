@@ -36,7 +36,7 @@ export default function Footer() {
         <div>
           <h2 className="footer-h">Services</h2>
           <ul className="footer-list">
-            {services.items.map((it) => (
+            {[...services.items, ...services.steel].map((it) => (
               <li key={it.id}>
                 <a href="/#services">{it.title}</a>
               </li>

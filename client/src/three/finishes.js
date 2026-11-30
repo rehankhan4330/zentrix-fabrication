@@ -12,6 +12,20 @@ export const FINISHES = {
 
 export const FINISH_ORDER = ['stainless', 'aluminium', 'powder', 'mild', 'gi'];
 
+/**
+ * Steel works items (railings, trolley, SS table, food cart) are stainless steel only.
+ * Same shared material as the shop finishes, with three surface treatments.
+ */
+export const STEEL_FINISHES = {
+  ssMirror: { label: 'SS mirror polish', short: 'Mirror polish', color: '#dfe3e8', metalness: 1, roughness: 0.1, brushed: false },
+  ssBrushed: { label: 'SS brushed', short: 'Brushed', color: '#c9ced5', metalness: 0.92, roughness: 0.3, brushed: true },
+  ssSatin: { label: 'SS satin', short: 'Satin', color: '#c2c7ce', metalness: 0.85, roughness: 0.48, brushed: false },
+};
+export const STEEL_FINISH_ORDER = ['ssMirror', 'ssBrushed', 'ssSatin'];
+
+/** Finish data by key (shop or steel finish). */
+export const finishOf = (key) => FINISHES[key] || STEEL_FINISHES[key] || FINISHES.stainless;
+
 export const POWDER_COLORS = {
   Black: '#24282d',
   Red: '#b3262a',

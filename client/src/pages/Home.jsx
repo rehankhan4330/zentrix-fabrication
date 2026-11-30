@@ -22,7 +22,7 @@ export default function Home() {
       </a>
       <Header home />
       <main id="main">
-        <Hero />
+        <Hero showcase />
         <Services />
         <ProjectsGallery />
         <GallerySection />

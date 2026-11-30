@@ -8,7 +8,7 @@
  * affects the hero viewer and the shop walkthrough at the same time.
  */
 import * as THREE from 'three';
-import { FINISHES, POWDER_COLORS } from './finishes.js';
+import { POWDER_COLORS, finishOf } from './finishes.js';
 
 let shared = null;
 let refs = 0;
@@ -327,7 +327,7 @@ export function releaseShared() {
 /** Applies a metal finish to the shared steel materials (affects both viewers). */
 export function applyFinish(key, powder = 'Black') {
   if (!shared) return;
-  const f = FINISHES[key] || FINISHES.stainless;
+  const f = finishOf(key);
   const { M, T } = shared;
   const color = key === 'powder' ? POWDER_COLORS[powder] || POWDER_COLORS.Black : f.color;
   for (const m of [M.steel, M.perf]) {
@@ -338,7 +338,7 @@ export function applyFinish(key, powder = 'Black') {
   M.steel.bumpMap = f.brushed ? T.brushed : null;
   M.steel.bumpScale = 0.0016;
   M.steel.map = f.spangle ? T.spangle : null;
-  M.steel.envMapIntensity = key === 'powder' ? 0.55 : 1;
+  M.steel.envMapIntensity = key === 'powder' ? 0.55 : key === 'ssMirror' ? 1.25 : 1;
   M.steel.needsUpdate = true;
   M.perf.needsUpdate = true;
   shared.finish = { key, powder };

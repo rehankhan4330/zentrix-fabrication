@@ -35,19 +35,33 @@ export function SettingsProvider({ children }) {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    api('/api/settings', { signal: ctrl.signal })
-      .then((s) => {
-        setValue({ settings: { ...EMPTY_SETTINGS, ...s }, loaded: true });
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify(s));
-        } catch {
-          /* private mode: no cache */
-        }
-      })
-      .catch((err) => {
-        if (err.name !== 'AbortError') setValue((v) => (v.loaded ? v : { settings: EMPTY_SETTINGS, loaded: true }));
-      });
-    return () => ctrl.abort();
+    let timer = 0;
+    // A sleeping (Render free tier) or still-starting API: retry twice before giving up.
+    // The last good copy (localStorage) stays in use meanwhile and after a final failure.
+    const RETRY_MS = [1500, 4000];
+    const attempt = (n) =>
+      api('/api/settings', { signal: ctrl.signal })
+        .then((s) => {
+          setValue({ settings: { ...EMPTY_SETTINGS, ...s }, loaded: true });
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify(s));
+          } catch {
+            /* private mode: no cache */
+          }
+        })
+        .catch((err) => {
+          if (err.name === 'AbortError') return;
+          if (n < RETRY_MS.length) {
+            timer = setTimeout(() => attempt(n + 1), RETRY_MS[n]);
+            return;
+          }
+          setValue((v) => (v.loaded ? v : { settings: EMPTY_SETTINGS, loaded: true }));
+        });
+    attempt(0);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
   }, []);
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

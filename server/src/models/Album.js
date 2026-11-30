@@ -39,10 +39,13 @@ const albumItemSchema = new mongoose.Schema(
     width: { type: Number },
     height: { type: Number },
     sortOrder: { type: Number, default: 0 },
+    // Set only by seed scripts (content hash of the source file) so a re-run never adds the same photo twice.
+    sourceKey: { type: String },
   },
   { timestamps: true }
 );
 albumItemSchema.index({ album: 1, sortOrder: 1 });
+albumItemSchema.index({ sourceKey: 1 }, { sparse: true });
 
 export const Album = mongoose.models.Album || mongoose.model('Album', albumSchema);
 export const AlbumItem = mongoose.models.AlbumItem || mongoose.model('AlbumItem', albumItemSchema);

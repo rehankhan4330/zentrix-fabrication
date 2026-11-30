@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { grillDesigns, viewerModels, viewerSpecs } from '../content/site.js';
-import { FINISHES, FINISH_ORDER, POWDER_COLORS } from '../three/finishes.js';
+import { grillDesigns, steelItems, viewerModels, viewerSpecs } from '../content/site.js';
+import { FINISH_ORDER, POWDER_COLORS, STEEL_FINISH_ORDER, finishOf } from '../three/finishes.js';
 import { use3DSlot } from '../lib/slot3d.js';
 import { useViewerState, viewerStore } from '../lib/viewerStore.js';
 import { trackOnce } from '../lib/track.js';
@@ -13,6 +13,24 @@ function whenIdle(fn) {
   }
   const t = setTimeout(fn, 300);
   return () => clearTimeout(t);
+}
+
+/** The pre-rendered poster (public/hero/, made by `npm run cards:snap`) shows the default view only. */
+const posterMatches = (s) => s.model === 'rack' && s.finish === 'stainless' && !s.blueprint;
+
+/**
+ * Poster: a snapshot of the live viewer's first frame, shown at once and crossfaded into the canvas.
+ * Wide image (cropped by object-fit: cover, same vertical framing as the camera) and a 4:5 one for
+ * phones in portrait (the 4:5 canvas).
+ */
+function StagePoster({ hidden }) {
+  return (
+    <picture className={`stage-poster ${hidden ? 'is-hidden' : ''}`.trim()} aria-hidden="true">
+      <source media="(max-width: 767px) and (orientation: portrait) and (min-height: 801px)" srcSet="/hero/poster-portrait.webp" />
+      {/* fetchpriority as a plain HTML attribute: React 18 does not know the camelCase prop yet */}
+      <img src="/hero/poster-wide.webp" alt="" width="900" height="563" decoding="async" {...{ fetchpriority: 'high' }} />
+    </picture>
+  );
 }
 
 /**
@@ -33,13 +51,18 @@ export default function HeroStage() {
       return undefined;
     }
     let disposed = false;
+    // start downloading three.js + the viewer now (network, off the main thread); build the scene at idle
+    const viewerModule = import('../three/HeroViewer.js');
+    viewerModule.catch(() => {}); // handled in go()
     const go = async () => {
       setStatus('loading');
       try {
-        const { HeroViewer } = await import('../three/HeroViewer.js');
+        const { HeroViewer } = await viewerModule;
         if (disposed) return;
         const v = new HeroViewer(hostRef.current, {
           onInteract: () => trackOnce('ViewContent', { content_name: '3D viewer' }),
+          // the poster already shows the complete rack: start complete too, then crossfade
+          assembleFirst: !posterMatches(viewerStore.get()),
         });
         v.apply(viewerStore.get());
         viewerRef.current = v;
@@ -63,8 +86,14 @@ export default function HeroStage() {
     viewerRef.current?.apply(st);
   }, [st, status]);
 
-  const spec = viewerSpecs[st.model];
-  const finish = FINISHES[st.finish];
+  const spec = st.model === 'steel' ? (steelItems.find((x) => x.id === st.steel) || steelItems[0]).spec : viewerSpecs[st.model];
+  const showPoster = posterMatches(st);
+  // steel works objects: stainless finishes only, kept separately so the shop finish is never stale
+  const isSteel = st.model === 'steel';
+  const finishKey = isSteel ? st.steelFinish : st.finish;
+  const finish = finishOf(finishKey);
+  const finishOrder = isSteel ? STEEL_FINISH_ORDER : FINISH_ORDER;
+  const pickFinish = (k) => set(isSteel ? { steelFinish: k } : { finish: k });
   const set = (p) => {
     viewerStore.set(p);
     trackOnce('ViewContent', { content_name: '3D viewer' });
@@ -81,7 +110,10 @@ export default function HeroStage() {
             aria-pressed={st.model === m.id}
             onClick={() => set({ model: m.id })}
           >
-            {m.label}
+            <span className="tab-long">{m.label}</span>
+            <span className="tab-short" aria-hidden="true">
+              {m.short}
+            </span>
           </button>
         ))}
       </div>
@@ -95,7 +127,8 @@ export default function HeroStage() {
             role="img"
             aria-label={`3D model of a ${spec.title.toLowerCase()} in ${finish.label.toLowerCase()}. Drag to rotate.`}
           />
-          {status !== 'ready' && <StagePlaceholder status={status} label={spec.title} />}
+          {showPoster && <StagePoster hidden={status === 'ready'} />}
+          {status !== 'ready' && (!showPoster || status === 'fail') && <StagePlaceholder status={status} label={spec.title} />}
           <span className="stage-hint label-mono" aria-hidden="true">
             Drag to rotate
           </span>
@@ -129,6 +162,25 @@ export default function HeroStage() {
         </div>
       )}
 
+      {st.model === 'steel' && (
+        <div className="viewer-row" role="group" aria-label="Steel item">
+          <span className="label-mono">Item</span>
+          <div className="chip-row">
+            {steelItems.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className="btn btn-chip btn-xs"
+                aria-pressed={st.steel === s.id}
+                onClick={() => set({ steel: s.id })}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="viewer-bottom">
         <dl className="spec-panel" aria-live="polite">
           <div className="spec-title">{spec.title}</div>
@@ -142,27 +194,27 @@ export default function HeroStage() {
             <dt className="label-mono">Finish</dt>
             <dd>
               {finish.label}
-              {st.finish === 'powder' ? ` (${st.powder})` : ''}
+              {finishKey === 'powder' ? ` (${st.powder})` : ''}
             </dd>
           </div>
         </dl>
 
-        <div className="finish-switch" role="group" aria-label="Metal finish">
-          <span className="label-mono">Metal finish</span>
+        <div className="finish-switch" role="group" aria-label={isSteel ? 'Stainless steel finish' : 'Metal finish'}>
+          <span className="label-mono">{isSteel ? 'Stainless finish' : 'Metal finish'}</span>
           <div className="chip-row">
-            {FINISH_ORDER.map((k) => (
+            {finishOrder.map((k) => (
               <button
                 key={k}
                 type="button"
                 className="btn btn-chip btn-xs"
-                aria-pressed={st.finish === k}
-                onClick={() => set({ finish: k })}
+                aria-pressed={finishKey === k}
+                onClick={() => pickFinish(k)}
               >
-                {FINISHES[k].short}
+                {finishOf(k).short}
               </button>
             ))}
           </div>
-          {st.finish === 'powder' && (
+          {finishKey === 'powder' && (
             <div className="dot-row" role="group" aria-label="Powder coat colour">
               {Object.entries(POWDER_COLORS).map(([name, hex]) => (
                 <button

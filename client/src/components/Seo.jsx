@@ -3,6 +3,8 @@ import { areas, brand, clientFacts, services } from '../content/site.js';
 import { useSettings } from '../hooks/useSettings.jsx';
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || '').replace(/\/$/, '');
+/** 1200 x 630 sharing image rendered from the 3D models (client/public, `npm run cards:snap`). */
+const DEFAULT_IMAGE = '/og-image.jpg';
 
 /** Absolute URL: VITE_SITE_URL when set, otherwise the current origin (JSON-LD is read by JS-running crawlers). */
 function absolute(url) {
@@ -20,14 +22,21 @@ function useLocalBusiness() {
     name: brand.name,
     description: brand.description,
     logo: absolute(brand.mark),
-    image: absolute(clientFacts.ogImage || brand.logo),
+    image: absolute(clientFacts.ogImage || DEFAULT_IMAGE),
     areaServed: areas.map((name) => ({ '@type': 'City', name })),
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Services',
-      itemListElement: services.items.map((it) => ({
-        '@type': 'Offer',
-        itemOffered: { '@type': 'Service', name: it.title },
+      itemListElement: [
+        [services.shopTitle, services.items],
+        [services.steelTitle, services.steel],
+      ].map(([group, items]) => ({
+        '@type': 'OfferCatalog',
+        name: group,
+        itemListElement: items.map((it) => ({
+          '@type': 'Offer',
+          itemOffered: { '@type': 'Service', name: it.title, description: it.text, areaServed: areas.join(', ') },
+        })),
       })),
     },
   };
@@ -49,7 +58,7 @@ function useLocalBusiness() {
 export default function Seo({ title, description, path = '/', noindex = false, localBusiness = false, image = '' }) {
   const ld = useLocalBusiness();
   const canonical = SITE_URL ? `${SITE_URL}${path}` : '';
-  const img = absolute(image || clientFacts.ogImage || brand.logo);
+  const img = absolute(image || clientFacts.ogImage || DEFAULT_IMAGE);
   return (
     <Helmet>
       <html lang="en" />

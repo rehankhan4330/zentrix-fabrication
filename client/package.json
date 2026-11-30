@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint src --ext .js,.jsx"
+    "lint": "eslint src --ext .js,.jsx",
+    "cards:snap": "node scripts/snapCards.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.0",
@@ -25,6 +26,8 @@
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^4.6.2",
     "prettier": "^3.3.3",
+    "puppeteer-core": "^23.11.1",
+    "sharp": "^0.33.5",
     "vite": "^5.4.11"
   }
 }

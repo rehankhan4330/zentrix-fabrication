@@ -49,6 +49,8 @@ export function createApp() {
       origin(origin, cb) {
         // Same-origin / server-to-server requests have no Origin header.
         if (!origin || config.clientOrigins.includes(origin)) return cb(null, true);
+        // Development only: any local port (Vite moves to 5174+ when 5173 is busy).
+        if (!config.isProd && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) return cb(null, true);
         return cb(null, false);
       },
       credentials: true,

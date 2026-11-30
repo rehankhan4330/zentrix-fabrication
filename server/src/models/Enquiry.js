@@ -2,7 +2,20 @@ import mongoose from 'mongoose';
 
 export const ENQUIRY_STATUSES = ['new', 'contacted', 'quoted', 'won', 'lost'];
 export const CHANNELS = ['website', 'indiamart', 'meta', 'whatsapp', 'other'];
-export const JOB_TYPES = ['shop-racks', 'display-counter', 'glass-work', 'window-grills', 'steel-fabrication', 'other'];
+export const JOB_TYPES = [
+  'shop-racks',
+  'display-counter',
+  'glass-work',
+  'window-grills',
+  'steel-fabrication',
+  'other',
+  'staircase-railing',
+  'glass-railing',
+  'cylinder-trolley',
+  'ss-table',
+  'food-cart',
+  'other-steel',
+];
 export const SHOP_TYPES = ['grocery', 'medical', 'garments', 'mobile-electronics', 'other'];
 
 const enquirySchema = new mongoose.Schema(

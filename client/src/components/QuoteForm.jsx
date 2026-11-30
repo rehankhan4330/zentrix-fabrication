@@ -100,7 +100,7 @@ export default function QuoteForm({ defaultJob = '', defaultShopType = '', compa
     <section id="quote" className={`section section-quote ${compact ? 'is-compact' : ''}`} aria-labelledby="quote-title">
       <div className="wrap quote-grid">
         <Reveal className="quote-intro">
-          <p className="kicker label-mono">{quote.kicker}</p>
+          {quote.kicker && <p className="kicker label-mono">{quote.kicker}</p>}
           <h2 id="quote-title" className="section-title steel-text">
             {quote.title}
           </h2>
