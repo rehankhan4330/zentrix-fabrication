@@ -1,3 +1,28 @@
+/* ---------- Light only, on every device and browser ----------
+   "only light" tells browsers that honour color-scheme (Chrome / Android auto dark, Samsung Internet,
+   Safari, Firefox, WebViews) not to darken the page. Explicit opaque colours on the big surfaces keep
+   any forced-darkening algorithm that ignores it from finding "transparent" areas to repaint. */
+html,
+body,
+#root {
+  color-scheme: only light !important;
+  background-color: #f4f6f8;
+  color: #1b2430;
+}
+/* color-scheme is inherited, but major wrappers state it too (zero specificity: no other effect) */
+:where(header, footer, main, section, nav, form, dialog, .site-header, .site-footer, .sticky-bar, .clay-card,
+    .viewer, .stage, .stage-canvas, .lightbox, .walk-card, .walk-nav, .joystick, .wa-float) {
+  color-scheme: only light;
+}
+/* Safety net added by the runtime guard in main.jsx only when something made the page dark. */
+html.force-light,
+html.force-light body,
+html.force-light #root {
+  color-scheme: only light !important;
+  background-color: #f4f6f8 !important;
+  color: #1b2430 !important;
+}
+
 *,
 *::before,
 *::after {
@@ -63,10 +88,10 @@ textarea {
 :where(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']), select, textarea) {
   background-color: #ffffff;
   color: #1b2430;
-  color-scheme: light;
+  color-scheme: only light;
 }
-:where(canvas) {
-  color-scheme: light;
+:where(button, input, select, textarea, option, canvas) {
+  color-scheme: only light;
 }
 
 :focus-visible {
@@ -178,6 +203,7 @@ textarea {
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 14px;
   background: var(--btn-bg);
+  background-color: #dde3e9; /* opaque base under the gradient (hidden by it) */
   box-shadow: var(--btn-shadow);
   color: var(--steel);
   font-weight: 600;
@@ -282,7 +308,7 @@ textarea {
 
 /* ---------- Clay cards ---------- */
 .clay-card {
-  background: linear-gradient(160deg, #ffffff 0%, #f8f9fb 60%, #f1f4f7 100%);
+  background: linear-gradient(160deg, #ffffff 0%, #f8f9fb 60%, #f1f4f7 100%) #f8f9fb;
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: var(--radius-l);
   box-shadow: var(--clay-shadow);

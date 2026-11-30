@@ -23,7 +23,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 18px;
-  background: radial-gradient(120% 90% at 30% 15%, #ffffff 0%, #eef1f4 45%, #dfe4ea 100%);
+  background: radial-gradient(120% 90% at 30% 15%, #ffffff 0%, #eef1f4 45%, #dfe4ea 100%) #e9edf1;
   box-shadow: inset 3px 3px 10px rgba(27, 36, 48, 0.1), inset -3px -3px 8px rgba(255, 255, 255, 0.9);
 }
 .stage-hero {
