@@ -19,6 +19,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/sections.css';
 import './styles/viewer.css';
+import './styles/mobile.css';
 
 captureAttribution();
 if (!window.location.pathname.startsWith('/admin')) initTracking();

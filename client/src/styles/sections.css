@@ -161,6 +161,10 @@
   gap: clamp(24px, 4vw, 56px);
   align-items: center;
 }
+/* grid items never grow past their column (the photo strip scrolls inside it instead) */
+.hero-grid > * {
+  min-width: 0;
+}
 .hero-title {
   font-family: var(--font-display);
   font-weight: 900;
@@ -210,7 +214,7 @@
 
 @media (max-width: 960px) {
   .hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -241,7 +245,7 @@
 @media (max-width: 600px) {
   .card-grid-4,
   .card-grid-3 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -366,7 +370,7 @@
 }
 @media (max-width: 960px) {
   .steps {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
   .steps::before,
@@ -548,12 +552,12 @@ fieldset.field {
 }
 @media (max-width: 900px) {
   .quote-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 560px) {
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .form-actions .btn {
     width: 100%;
@@ -847,7 +851,7 @@ fieldset.field {
 }
 @media (max-width: 560px) {
   .album-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 30px;
   }
 }
@@ -1016,7 +1020,7 @@ fieldset.field {
 }
 @media (max-width: 520px) {
   .footer-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1121,7 +1125,7 @@ fieldset.field {
 }
 @media (max-width: 900px) {
   .config-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 767px) {

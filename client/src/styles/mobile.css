@@ -1,0 +1,146 @@
+/*
+ * One consistent mobile system (phones, up to 767px). Loaded last, so it sets the shared values that
+ * the section stylesheets had each chosen differently. Tablet and desktop are not affected.
+ *
+ *   container  : .wrap, 16px side padding (var(--gutter)) - every section, card and strip uses its edges
+ *   cards      : one inner padding (--card-pad) for every card, including the 3D viewer cards
+ *   rhythm     : --section-pad (tokens.css), one heading gap
+ *   type       : one scale for section titles, card titles, card text and body text
+ *   tap targets: 44px minimum for every button and control
+ */
+@media (max-width: 767px) {
+  :root {
+    --card-pad: 14px;
+    --tap: 44px;
+  }
+
+  body {
+    font-size: 16px;
+  }
+
+  /* ---------- type scale ---------- */
+  .section-title {
+    font-size: clamp(1.9rem, 8.2vw, 2.25rem);
+  }
+  .card-title,
+  .album-name,
+  .service-head .card-title {
+    font-size: 1.15rem;
+    line-height: 1.1;
+  }
+  .service-card p,
+  .project-body p,
+  .step-card p,
+  .section-head .lead,
+  .tick-list {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* ---------- cards: same inner padding everywhere ---------- */
+  .service-card,
+  .step-card,
+  .config-panel,
+  .quote-card,
+  .contact-info,
+  .project-body,
+  .viewer,
+  .walk-card:not(.is-full) {
+    padding: var(--card-pad);
+  }
+  .card-grid,
+  .config-grid {
+    gap: 12px;
+  }
+
+  /* ---------- tap targets: 44px everywhere ---------- */
+  .btn,
+  .btn-xs,
+  .btn-sm,
+  .btn-chip,
+  .range {
+    min-height: var(--tap) !important;
+  }
+  .sticky-bar .btn {
+    min-height: 46px !important; /* already larger: unchanged */
+  }
+  .menu-toggle,
+  .btn-icon {
+    min-width: var(--tap);
+  }
+  /* colour swatches keep their size; the touch area around them is 44px */
+  .color-dot {
+    position: relative;
+  }
+  .color-dot::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+  }
+
+  /* the five-tab rows fit at 360px: no scroll box, so the buttons' clay shadows are not cut off */
+  .viewer .viewer-tabs,
+  .viewer .cfg-shops,
+  .walk-card:not(.is-full) .walk-shops {
+    overflow: visible;
+  }
+
+  /* finish chips: an even grid of whole chips (never a clipped last chip) */
+  .finish-switch .chip-row,
+  .config-panel .cfg-group .chip-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+    gap: 6px;
+  }
+  .finish-switch .chip-row .btn,
+  .config-panel .cfg-group .chip-row .btn {
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* ---------- gallery albums: two columns of photo tiles ---------- */
+  .album-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 14px;
+  }
+  .album-body {
+    padding: 10px 2px 0;
+  }
+  .album-count {
+    font-size: 14px;
+  }
+
+  /* ---------- contact details: label above value (long e-mail stays on one line) ---------- */
+  .contact-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  /* ---------- sticky contact bar ---------- */
+  .sticky-bar {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  /* the space kept free for the bar belongs to the dark footer (no light strip under it) */
+  body.has-sticky-bar:has(.site-footer) {
+    padding-bottom: 0;
+  }
+  body.has-sticky-bar .site-footer {
+    padding-bottom: calc(24px + 68px + env(safe-area-inset-bottom));
+  }
+}
+
+/* tablets (two-column card grids): a narrower model picture so the tick lines do not wrap */
+@media (min-width: 601px) and (max-width: 1080px) {
+  .card-model {
+    width: 32%;
+  }
+}
+
+/* very narrow phones: album tiles stay two columns, titles slightly smaller */
+@media (max-width: 380px) {
+  .album-name {
+    font-size: 1.05rem;
+  }
+}

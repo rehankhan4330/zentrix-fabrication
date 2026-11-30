@@ -208,7 +208,7 @@
 }
 @media (max-width: 600px) {
   .viewer-bottom {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   /* model tabs wrap inside the card instead of running off-screen */
   .viewer-tabs {
@@ -874,7 +874,7 @@ body.zx-pseudo-full .wa-float {
     height: calc(100svh - var(--header-h) - 24px);
   }
   .viewer-bottom {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .viewer-bottom .spec-panel {
     display: none;

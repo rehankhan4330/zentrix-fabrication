@@ -10,3 +10,4 @@ server/.dev-db/
 .DS_Store
 Thumbs.db
 coverage/
+mobile-check/
